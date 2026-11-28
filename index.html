@@ -40,9 +40,10 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     overscroll-behavior: none; touch-action: manipulation;
   }
+  :root { --dev-w: min(480px, calc(100vw - 32px), calc((100dvh - 210px) * 0.75 + 40px)); }
   .device {
     /* 依螢幕寬高自動縮放：直放、橫放 iPad 都能完整放下 */
-    width: min(480px, calc(100vw - 32px), calc((100dvh - 120px) * 0.75 + 40px));
+    width: var(--dev-w);
     padding: 20px; border-radius: 36px;
     background: linear-gradient(160deg, var(--card-hi), var(--card-lo));
     box-shadow: 0 24px 60px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .35);
@@ -60,7 +61,7 @@
   .hub:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.16); }
   .hub:focus-visible { outline: 4px solid var(--ok); outline-offset: 3px; }
   .hub svg { width: 24px; height: 24px; }
-  .hub-row { margin-top: 14px; }
+  .hub-row { width: var(--dev-w); margin-bottom: 12px; }
   kbd {
     font-family: inherit; font-size: 12px; padding: 1px 6px; border-radius: 5px;
     border: 1px solid color-mix(in srgb, var(--dim) 45%, transparent);
@@ -68,6 +69,7 @@
 </style>
 </head>
 <body>
+  <div class="hub-row"><a class="hub" href="/" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><span>遊戲目錄</span></a></div>
   <div class="device">
     <canvas id="screen" width="960" height="1280" aria-label="電子雞遊戲畫面"></canvas>
   </div>
@@ -76,7 +78,6 @@
     用手指<b>摸摸</b>雞、點掉便便，點上方狀態列看詳細狀態<br>
     進度存在這個瀏覽器裡。關掉網頁時間也會繼續走，記得每天回來照顧牠。
   </p>
-  <div class="hub-row"><a class="hub" href="/" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><span>遊戲目錄</span></a></div>
 
 <script>
 "use strict";
