@@ -52,6 +52,15 @@
     background: #10161e; touch-action: none;
   }
   .help { margin-top: 16px; color: var(--dim); font-size: 13px; line-height: 1.7; text-align: center; max-width: 460px; }
+  .hub {
+    display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 18px 0 12px; border-radius: 18px;
+    background: var(--btn); color: var(--btn-ink); text-decoration: none; font-weight: 800; font-size: 18px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.16); transition: transform .08s;
+  }
+  .hub:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.16); }
+  .hub:focus-visible { outline: 4px solid var(--ok); outline-offset: 3px; }
+  .hub svg { width: 24px; height: 24px; }
+  .hub-row { margin-top: 14px; }
   kbd {
     font-family: inherit; font-size: 12px; padding: 1px 6px; border-radius: 5px;
     border: 1px solid color-mix(in srgb, var(--dim) 45%, transparent);
@@ -67,6 +76,7 @@
     用手指<b>摸摸</b>雞、點掉便便，點上方狀態列看詳細狀態<br>
     進度存在這個瀏覽器裡。關掉網頁時間也會繼續走，記得每天回來照顧牠。
   </p>
+  <div class="hub-row"><a class="hub" href="/" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><span>遊戲目錄</span></a></div>
 
 <script>
 "use strict";
