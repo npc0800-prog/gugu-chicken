@@ -5,30 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="咕咕電子雞">
-<meta name="theme-color" content="#eef1f5">
+<meta name="theme-color" content="#fff4e0">
 <title>咕咕電子雞</title>
 <style>
+  /* 和小小畫家、數數看同一套明亮圖畫紙配色，刻意只做一種配色 */
   :root {
-    --bg: #eef1f5;
-    --ink: #1d2430;
-    --dim: #6b7684;
+    --bg: #fff4e0;
+    --ink: #3a2e2a;
+    --dim: #8a7768;
     --card-hi: #ffffff;
-    --card-lo: #d9e0e8;
-    --btn: #f8fafc;
-    --btn-ink: #2a3340;
-    --ok: #ff7ea8;
-    --shadow: rgba(20, 30, 50, .18);
+    --card-lo: #ffe3b8;
+    --btn: #ffe3b8;
+    --btn-ink: #3a2e2a;
+    --btn-edge: #f0c890;
+    --ok: #ff7a59;
+    --shadow: rgba(140, 80, 20, .18);
     color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0d1117; --ink: #e6edf3; --dim: #8b97a5; --card-hi: #2a313c; --card-lo: #161b22;
-      --btn: #323a47; --btn-ink: #e6edf3; --shadow: rgba(0, 0, 0, .55); color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0d1117; --ink: #e6edf3; --dim: #8b97a5; --card-hi: #2a313c; --card-lo: #161b22;
-    --btn: #323a47; --btn-ink: #e6edf3; --shadow: rgba(0, 0, 0, .55); color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -56,9 +48,9 @@
   .hub {
     display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 18px 0 12px; border-radius: 18px;
     background: var(--btn); color: var(--btn-ink); text-decoration: none; font-weight: 800; font-size: 18px;
-    box-shadow: 0 4px 0 rgba(0,0,0,.16); transition: transform .08s;
+    box-shadow: 0 4px 0 var(--btn-edge); transition: transform .08s;
   }
-  .hub:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.16); }
+  .hub:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-edge); }
   .hub:focus-visible { outline: 4px solid var(--ok); outline-offset: 3px; }
   .hub svg { width: 24px; height: 24px; }
   .hub-row { width: var(--dev-w); margin-bottom: 12px; }
