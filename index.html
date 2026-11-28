@@ -32,17 +32,14 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     overscroll-behavior: none; touch-action: manipulation;
   }
-  :root { --dev-w: min(480px, calc(100vw - 32px), calc((100dvh - 210px) * 0.75 + 40px)); }
+  :root { --dev-w: min(460px, calc(100vw - 32px), calc((100dvh - 200px) * 0.75)); }
   .device {
-    /* 依螢幕寬高自動縮放：直放、橫放 iPad 都能完整放下 */
-    width: var(--dev-w);
-    padding: 20px; border-radius: 36px;
-    background: linear-gradient(160deg, var(--card-hi), var(--card-lo));
-    box-shadow: 0 24px 60px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .35);
+    /* 和小小畫家的畫紙一樣：白色圓角卡片；依螢幕寬高自動縮放，直放、橫放 iPad 都能完整放下 */
+    width: var(--dev-w); border-radius: 28px; overflow: hidden; background: var(--card-hi);
+    box-shadow: 0 8px 0 var(--card-lo), 0 14px 32px var(--shadow);
   }
   canvas {
-    display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 12px;
-    background: #10161e; touch-action: none;
+    display: block; width: 100%; aspect-ratio: 3 / 4; background: var(--bg); touch-action: none;
   }
   .help { margin-top: 16px; color: var(--dim); font-size: 13px; line-height: 1.7; text-align: center; max-width: 460px; }
   .hub {
@@ -101,6 +98,8 @@ const SPR = {
   ITEM_ROCK: {feet: 0, rows: ["........", "........", "..nnnn..", ".nwwwwn.", "nwWwwwwn", "nwwwwnwn", ".nnnnnn.", "........"]}
 };
 SPR.ICO_SPONGE = {feet: 0, rows: ["........", ".YYYYYY.", "YYyYYyYY", "YYYYYYYY", "YyYYYYyY", "YYYYyYYY", "yyyyyyyy", "........"]};
+// 白底按鈕上看不到白色的半顆藥丸，改成淺藍色
+SPR.ICO_PILL.rows = SPR.ICO_PILL.rows.map(r => r.replace(/W/g, "L"));
 const PAL = {'W': 0xFFFFFF, 'w': 0xD9E0E8, 'n': 0x7A8594, 'Y': 0xFFD84A, 'y': 0xE0A526, 'O': 0xFF9A1F, 'o': 0xC96A10, 'R': 0xE8343A, 'r': 0xA81E2A, 'K': 0x1A1A1A, 'P': 0xFF9FB0, 'B': 0x8B5A2B, 'b': 0x5E3A18, 'E': 0xFFF4DC, 'e': 0xE6D2A8, 'G': 0x5BC04A, 'L': 0xA8DDFF, 'l': 0x3E8EDE, 'M': 0xB36BFF};
 
 /* ===== 遊戲平衡（每小時的變化量，真實時間）——和韌體 game.c 相同 ===== */
@@ -118,8 +117,8 @@ const GROW_STEP_SEC = 18 * 3600;
 const K = 4, W = 240, H = 320;
 const STAT_Y = 26, SCENE_Y = 64, SCENE_H = 192, MENU_Y = SCENE_Y + SCENE_H, MENU_H = H - MENU_Y;
 const HORIZON = 112, GROUND_Y = 172, FRAME_MS = 50;
-const C = { BG: "#10161e", PANEL: "#1a2430", TEXT: "#f2f5f8", DIM: "#8c99a6", SEL: "#2c5d8f",
-            GOOD: "#3dd68c", MID: "#f5c024", BAD: "#f0524f", PINK: "#ff7ea8" };
+const C = { BG: "#fff4e0", PANEL: "#ffffff", TEXT: "#3a2e2a", DIM: "#8a7768", SEL: "#ff7a59", EDGE: "#f0c890",
+            TRACK: "#f3e2c6", GOOD: "#2bb673", MID: "#f5b800", BAD: "#f0524f", PINK: "#ff6f9c" };
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 
 const ST_EGG = 0, ST_CHICK = 1, ST_TEEN = 2, ST_HEN = 3, ST_AWAY = 4;
@@ -913,7 +912,7 @@ function drawHud() {
     const x = (i % 2) * 120 + 6, y = STAT_Y + Math.floor(i / 2) * 18;
     text(names[i], x, y - 1, i === 1 ? C.PINK : C.DIM, 15);
     const val = alive() ? Math.round(v[i]) : 0;
-    rr(x + 38, y + 4, 72, 10, 5); ctx.fillStyle = "#2a3542"; ctx.fill();
+    rr(x + 38, y + 4, 72, 10, 5); ctx.fillStyle = C.TRACK; ctx.fill();
     if (val > 0) {
       let c = i === 1 ? C.PINK : val >= 50 ? C.GOOD : val >= 25 ? C.MID : C.BAD;
       if (i === 1 && val < 25) c = C.BAD;
@@ -965,7 +964,7 @@ function drawScene() {
 
   if (bubbleT > 0 && bubbleIco && alive()) {
     const bx = Math.min(W - 36, Math.max(2, sx + dir * 24 - 17)), by = Math.max(2, headY() - 30);
-    rr(bx, by, 34, 34, 10); ctx.fillStyle = "#fff"; ctx.fill();
+    rr(bx, by, 34, 34, 10); ctx.fillStyle = "#ffe9c4"; ctx.fill();   // 淺橘底，白色骷髏才看得到
     ctx.lineWidth = 2; ctx.strokeStyle = "#7a8594"; ctx.stroke();
     drawSpr(bubbleIco, 0, bx + 5, by + 5, 3);
   }
@@ -974,7 +973,8 @@ function drawScene() {
     const lines = msg.split("\n");
     ctx.font = `16px ${FONT}`;
     const w = Math.min(224, Math.max(...lines.map(l => ctx.measureText(l).width)) + 16), h = lines.length * 20 + 8;
-    rr(120 - w / 2, 6, w, h, 8); ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fill();
+    rr(120 - w / 2, 6, w, h, 8); ctx.fillStyle = "rgba(255,255,255,.94)"; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = C.EDGE; ctx.stroke();
     lines.forEach((l, i) => text(l, 120, 10 + i * 20, C.TEXT, 16, "center"));
   }
   ctx.restore();
@@ -986,9 +986,10 @@ function drawMenu() {
   ctx.globalAlpha = alive() ? 1 : 0.4;
   for (let i = 0; i < N_MENU; i++) {
     const x = i * 40 + 1, y = MENU_Y + 3;
+    rr(x, y + 2, 38, MENU_H - 6, 8); ctx.fillStyle = i === sel ? "#d85a3c" : C.EDGE; ctx.fill();   // 按鈕的厚度
     rr(x, y, 38, MENU_H - 6, 8); ctx.fillStyle = i === sel ? C.SEL : C.PANEL; ctx.fill();
     drawSpr(icons[i], 0, x + 7, y + 6, 3);
-    text(names[i], x + 19, y + 34, C.TEXT, 15, "center");
+    text(names[i], x + 19, y + 34, i === sel ? "#fff" : C.TEXT, 15, "center");
   }
   ctx.globalAlpha = 1;
 }
@@ -1015,7 +1016,7 @@ function drawStatus() {
   labels.forEach((l, i) => {
     const y = 236 + i * 27;
     rr(14, y, 212, 24, 6); ctx.fillStyle = i === stSel ? C.SEL : C.PANEL; ctx.fill();
-    text(l, 26, y + 3, i === 1 && resetConfirm ? C.BAD : C.TEXT, 16);
+    text(l, 26, y + 3, i === stSel ? "#fff" : i === 1 && resetConfirm ? C.BAD : C.TEXT, 16);
   });
 }
 
