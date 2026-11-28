@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="咕咕電子雞">
 <meta name="theme-color" content="#fff4e0">
 <title>咕咕電子雞</title>
+<script src="/buddy.js"></script>
 <style>
   /* 和小小畫家、數數看同一套明亮圖畫紙配色，刻意只做一種配色 */
   :root {
@@ -58,7 +59,7 @@
 </style>
 </head>
 <body>
-  <div class="hub-row"><a class="hub" href="/" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><span>遊戲目錄</span></a></div>
+  <div class="hub-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><a class="hub" href="/" aria-label="回遊戲目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><span>遊戲目錄</span></a><span data-buddy></span></div>
   <div class="device">
     <canvas id="screen" width="960" height="1280" aria-label="電子雞遊戲畫面"></canvas>
   </div>
@@ -595,6 +596,7 @@ function eggFrame() {
       fxSparkles(120, GROUND_Y - 30, 6);
       play("hatch");
       say("破殼而出！\n請好好照顧我喔", 4);
+      if (window.Buddy) Buddy.add(2);
       startAct("happy");
       save();
       return;
@@ -697,6 +699,7 @@ function petFrame() {
       if (actT === 45) {
         laidGold = pet.gold && rnd(100) < 30;
         pet.eggs++;
+        if (window.Buddy) Buddy.add(2);
         if (laidGold) pet.goldEggs++;
         laidX = Math.min(W - 28, Math.max(4, sx - dir * (petHalfW() + 6) - 12));   // 放在尾巴後面
         laidT = 200;
@@ -740,6 +743,7 @@ function endGame() {
   shownPoops = 0;
   syncPoops();
   say(`得到 ${game.score} 分！${record ? "\n新紀錄！" : ""}`, 4);
+  if (window.Buddy && game.score >= 5) Buddy.add(game.score >= 10 ? 2 : 1);
   play("gameover");
   tx = sx;
   startAct("happy");
@@ -853,6 +857,7 @@ function handleEvt() {
     say(pet.stage === ST_TEEN ? "長大了！變成中雞" : pet.gold ? "長成金冠母雞了！" : "長成母雞了！", 4);
     play("happy");
     if (!pet.sleeping) startAct("happy");
+    if (window.Buddy) Buddy.add(3);
   }
   else if (e & EVT_SICK) { say("生病了！快帶去看病", 4); play("sick"); }
   else if (e & EVT_WAKE) { say("早安！", 3); play("wake"); }
