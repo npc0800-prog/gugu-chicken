@@ -37,6 +37,7 @@
   .device {
     /* 和小小畫家的畫紙一樣：白色圓角卡片；依螢幕寬高自動縮放，直放、橫放 iPad 都能完整放下 */
     width: var(--dev-w); border-radius: 28px; overflow: hidden; background: var(--card-hi);
+    flex-shrink: 0;   /* 畫面不夠高時寧可捲動，也不要把下方選單擠掉 */
     box-shadow: 0 8px 0 var(--card-lo), 0 14px 32px var(--shadow);
   }
   canvas {
@@ -51,7 +52,7 @@
   .hub:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-edge); }
   .hub:focus-visible { outline: 4px solid var(--ok); outline-offset: 3px; }
   .hub svg { width: 24px; height: 24px; }
-  .hub-row { width: var(--dev-w); margin-bottom: 12px; }
+  .hub-row { width: var(--dev-w); margin-bottom: 12px; flex-shrink: 0; }
   kbd {
     font-family: inherit; font-size: 12px; padding: 1px 6px; border-radius: 5px;
     border: 1px solid color-mix(in srgb, var(--dim) 45%, transparent);
@@ -64,9 +65,9 @@
     <canvas id="screen" width="960" height="1280" aria-label="電子雞遊戲畫面"></canvas>
   </div>
   <p class="help">
-    <b>餵食</b>：按住玉米拖到草地上　<b>洗澡</b>：按住海綿拖到雞身上搓一搓<br>
-    用手指<b>摸摸</b>雞、點掉便便，點上方狀態列看詳細狀態<br>
-    進度存在這個瀏覽器裡。關掉網頁時間也會繼續走，記得每天回來照顧牠。
+    <b>餵食</b>：點玉米選食物，拖到草地上　<b>洗澡</b>：按住海綿在雞身上搓<br>
+    <b>摸摸</b>雞，<b>點兩下</b>看牠表演；蝴蝶、蟲蟲點一下有驚喜<br>
+    點上方狀態列看雞蛋籃和圖鑑。關掉網頁，時間也會繼續走。
   </p>
 
 <script>
@@ -101,7 +102,53 @@ const SPR = {
 SPR.ICO_SPONGE = {feet: 0, rows: ["........", ".YYYYYY.", "YYyYYyYY", "YYYYYYYY", "YyYYYYyY", "YYYYyYYY", "yyyyyyyy", "........"]};
 // 白底按鈕上看不到白色的半顆藥丸，改成淺藍色
 SPR.ICO_PILL.rows = SPR.ICO_PILL.rows.map(r => r.replace(/W/g, "L"));
-const PAL = {'W': 0xFFFFFF, 'w': 0xD9E0E8, 'n': 0x7A8594, 'Y': 0xFFD84A, 'y': 0xE0A526, 'O': 0xFF9A1F, 'o': 0xC96A10, 'R': 0xE8343A, 'r': 0xA81E2A, 'K': 0x1A1A1A, 'P': 0xFF9FB0, 'B': 0x8B5A2B, 'b': 0x5E3A18, 'E': 0xFFF4DC, 'e': 0xE6D2A8, 'G': 0x5BC04A, 'L': 0xA8DDFF, 'l': 0x3E8EDE, 'M': 0xB36BFF};
+/* 網頁版才有的像素圖（食物、隨機事件、節日帽子、表演） */
+Object.assign(SPR, {
+  ITEM_VEG: {feet: 0, rows: ["........", "...GG...", "..GgGG..", ".GGgGGG.", ".GgGgGG.", "..GGgG..", "...WW...", "........"]},
+  ITEM_CAKE: {feet: 0, rows: ["...R....", "...W....", ".PPPPPP.", ".WWWWWW.", ".PPPPPP.", ".EEEEEE.", ".eeeeee.", "........"]},
+  BUTTERFLY_A: {feet: 0, rows: ["........", "MM....MM", "MPM..MPM", "MMMKKMMM", ".MMKKMM.", "MPM..MPM", "MM....MM", "........"]},
+  BUTTERFLY_B: {feet: 0, rows: ["........", "..M..M..", "..MPPM..", "...KK...", "..MKKM..", "..MPPM..", "..M..M..", "........"]},
+  SPR_BIRD: {feet: 0, rows: ["........", "...ll...", "..lLlK..", "..lLLlOO", ".llLLl..", "lllLLl..", "..llll..", "...O.O.."]},
+  HAT_SANTA: {feet: 0, rows: [".....WW.", "....RRW.", "...RRR..", "..RRRRR.", ".RRRRRRR", "WWWWWWWW"]},
+  HAT_PARTY: {feet: 0, rows: ["...Y...", "...M...", "..MYM..", "..MMM..", ".MYMMM.", ".MMMYM.", "MMMMMMM"]},
+  ICO_NOTE: {feet: 0, rows: ["....ll..", "....lll.", "....l.ll", "....l...", "..lll...", ".llll...", ".lll....", "........"]},
+  ICO_FEATHER: {feet: 0, rows: [".....ww.", "....wWw.", "...wWw..", "..wWw...", ".wWw....", ".ww.....", "n.......", "........"]},
+  ICO_MIC: {feet: 0, rows: ["..nn..", ".nWWn.", ".nWWn.", ".nWWn.", "n.nn.n", ".n..n.", "..nn..", "..nn.."]},
+  ICO_BASKET: {feet: 0, rows: ["..nnnn..", ".n....n.", "n.EEEE.n", "BBBBBBBB", "BbBbBbBb", "BBBBBBBB", ".bbbbbb.", "........"]},
+});
+const PAL = {'W': 0xFFFFFF, 'w': 0xD9E0E8, 'n': 0x7A8594, 'Y': 0xFFD84A, 'y': 0xE0A526, 'O': 0xFF9A1F, 'o': 0xC96A10, 'R': 0xE8343A, 'r': 0xA81E2A, 'K': 0x1A1A1A, 'P': 0xFF9FB0, 'B': 0x8B5A2B, 'b': 0x5E3A18, 'E': 0xFFF4DC, 'e': 0xE6D2A8, 'G': 0x5BC04A, 'g': 0x3A8A2E, 'L': 0xA8DDFF, 'l': 0x3E8EDE, 'M': 0xB36BFF};
+
+/* ===== 品種（羽毛顏色）：蛋孵出來是什麼顏色，看媽媽的品種和個性 ===== */
+const VARIETIES = [
+  { name: "白羽", chick: { Y: 0xFFD84A, y: 0xE0A526 }, hen: { W: 0xFFFFFF, w: 0xD9E0E8, n: 0x7A8594 }, egg: 0x8B5A2B },
+  { name: "斑點", chick: { Y: 0xFFD84A, y: 0xE0A526 }, hen: { W: 0xFFFFFF, w: 0xD9E0E8, n: 0x5A5E6A }, egg: 0x4A4E5A, spots: 0x4A4E5A },
+  { name: "棕紅", chick: { Y: 0xF4B870, y: 0xC9853A }, hen: { W: 0xD7814A, w: 0xA85A2C, n: 0x6B3A1C }, egg: 0xC0602A },
+  { name: "黑羽", chick: { Y: 0x8A8A96, y: 0x5E5E6A }, hen: { W: 0x50505C, w: 0x34343E, n: 0x15151A }, egg: 0x2A2A32 },
+  { name: "藍灰", chick: { Y: 0xC9DDF0, y: 0x94B4D4 }, hen: { W: 0xAFC6E2, w: 0x86A2C6, n: 0x4E6688 }, egg: 0x5E88C8 },
+  { name: "草莓", chick: { Y: 0xFFC2D4, y: 0xF08BA8 }, hen: { W: 0xFFCFDD, w: 0xF2A2BA, n: 0xB05C78 }, egg: 0xF06C96 },
+  { name: "金羽", rare: true, chick: { Y: 0xFFE680, y: 0xF0B820 }, hen: { W: 0xFFE27A, w: 0xE8B830, n: 0xA07810 }, egg: 0xF0B820 },
+  { name: "彩虹", rare: true, rainbow: true, chick: { Y: 0xFFD84A, y: 0xE0A526 }, hen: { W: 0xFFFFFF, w: 0xD9E0E8, n: 0x7A8594 }, egg: 0xB36BFF },
+];
+const RAINBOW = [0xFF6B6B, 0xFFA94D, 0xFFE066, 0x69DB7C, 0x4DABF7, 0xB197FC];
+const N_COMMON = 6;   // 0–5 是一般品種，6、7 只能從金蛋孵出來
+
+/* 個性：長大前怎麼照顧牠決定。每種個性有自己的小動作、會說的話，也會影響下一代的顏色 */
+const TRAITS = {
+  glutton: { name: "貪吃", variety: 2, lines: ["肚子咕嚕嚕…", "有蟲蟲可以吃嗎？", "我聞到玉米的味道！"] },
+  tidy: { name: "愛乾淨", variety: 4, lines: ["羽毛要整理整齊", "地上乾乾淨淨真舒服", "今天也要香香的"] },
+  playful: { name: "愛玩", variety: 1, lines: ["來玩嘛來玩嘛！", "看我跑得多快！", "追蝴蝶最好玩了"] },
+  cuddly: { name: "黏人", variety: 5, lines: ["再摸摸我嘛", "你在就好開心", "咕咕最喜歡你了"] },
+};
+/* 親密度到了就學會表演；點兩下咕咕（或對麥克風拍手）牠就會表演 */
+const TRICKS = [{ at: 30, id: "spin", name: "轉圈圈" }, { at: 80, id: "dance", name: "跳舞" }, { at: 150, id: "sing", name: "唱歌" }];
+/* 食物：玉米吃不完，其他從小遊戲、隨機事件、節日禮物拿到 */
+const FOODS = {
+  corn: { name: "玉米", ico: "ICO_CORN", hunger: 35, happy: 3, health: 0, say: "開飯囉！" },
+  worm: { name: "蟲蟲", ico: "ITEM_WORM", hunger: 15, happy: 8, health: 0, say: "蟲蟲好好吃！" },
+  veg: { name: "青菜", ico: "ITEM_VEG", hunger: 25, happy: 1, health: 12, say: "青菜好健康" },
+  cake: { name: "蛋糕", ico: "ITEM_CAKE", hunger: 20, happy: 15, health: 0, say: "哇！是蛋糕！" },
+};
+const FOOD_IDS = ["corn", "worm", "veg", "cake"], BAG_MAX = 9, BASKET_MAX = 6;
 
 /* ===== 遊戲平衡（每小時的變化量，真實時間）——和韌體 game.c 相同 ===== */
 const HUNGER_PER_H = 100 / 12, HUNGER_SLEEP_PER_H = 2, FEED_AMOUNT = 35;
@@ -123,7 +170,7 @@ const C = { BG: "#fff4e0", PANEL: "#ffffff", TEXT: "#3a2e2a", DIM: "#8a7768", SE
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 
 const ST_EGG = 0, ST_CHICK = 1, ST_TEEN = 2, ST_HEN = 3, ST_AWAY = 4;
-const F_FLIP = 1, F_SIT = 2, F_EYES = 4, F_SICK = 8, F_TEEN = 16, F_GOLD = 32, F_CRACK1 = 64, F_CRACK2 = 128;
+const F_FLIP = 1, F_SIT = 2, F_EYES = 4, F_SICK = 8, F_TEEN = 16, F_GOLD = 32, F_CRACK1 = 64, F_CRACK2 = 128, F_SHADOW = 256;
 const EVT_POOP = 1, EVT_SICK = 2, EVT_SLEEP = 4, EVT_NAP = 8, EVT_WAKE = 16, EVT_NAPWAKE = 32, EVT_GROW = 64, EVT_AWAY = 128;
 const NEED_SICK = 1, NEED_HUNGRY = 2, NEED_DIRTY = 4, NEED_TIRED = 8, NEED_SAD = 16;
 const M_FEED = 0, M_BATH = 1, M_PLAY = 2, M_PET = 3, M_SLEEP = 4, M_MED = 5, N_MENU = 6;
@@ -147,31 +194,160 @@ let msg = null, msgT = 0;
 let fx = [];
 let sel = 0;
 let game = null;
-let stSel = 2, resetConfirm = false;
+let stSel = 0, resetConfirm = false;
 let lastScale = -1, lastStage = -1;
+let feedFood = "corn";       // 地上那份飼料是什麼
+let tray = null;             // 打開的食物盤：{ sel }
+let pick = null;             // 打開的小遊戲選單：{ sel }
+let bSel = 0, bConfirm = false;   // 雞蛋籃選到第幾顆、是不是等待確認
+let ev = null, evCd = 40, evForce = false;   // 隨機事件、離下次檢查還有幾秒、下次一定發生
+let chatCd = 600 + Math.floor(Math.random() * 600);   // 個性台詞的間隔（格）
+let lastTap = 0;             // 上次點雞的時間（點兩下 = 表演）
+let dateOverride = null;     // 除錯用：假裝今天是哪一天
 
 const rnd = n => n > 0 ? Math.floor(Math.random() * n) : 0;
 const clamp = v => v < 0 ? 0 : v > 100 ? 100 : v;
 const nowS = () => Math.floor(Date.now() / 1000);
+const today = () => dateOverride ? new Date(dateOverride) : new Date();
+const dateKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const alive = () => pet.stage >= ST_CHICK && pet.stage <= ST_HEN;
 const isNight = t => { const h = new Date(t * 1000).getHours(); return h >= NIGHT_START || h < NIGHT_END; };
 const ageDay = () => Math.floor(pet.ageS / DAY_SEC) + 1;
+const variety = () => VARIETIES[pet.variety] || VARIETIES[0];
 function stageName() {
-  return ["一顆蛋", "小雞", "中雞", pet.gold ? "金冠母雞" : "母雞", "空雞舍"][pet.stage];
+  if (pet.stage === ST_AWAY) return "咕咕去外婆家了";
+  const vn = pet.variety ? variety().name : "";
+  return ["一顆蛋", vn + "小雞", vn + "中雞", (pet.gold ? "金冠" : "") + vn + "母雞"][pet.stage];
 }
 
 /* ===== 存檔 ===== */
-function newEgg() {
-  const sound = pet ? pet.sound : true, best = pet ? pet.best : 0, eggs = pet ? pet.eggs : 0, goldEggs = pet ? pet.goldEggs : 0;
-  pet = { stage: ST_EGG, gold: false, sick: false, sleeping: false, nightSleep: false, poops: 0, sound, taps: 0,
-          layPending: false, alerted: 0, hunger: 0, happy: 0, clean: 0, energy: 0, health: 0, petTokens: 0,
-          poopIn: -1, neglect: 0, hourAcc: 0, happySum: 0, happyN: 0, ageS: 0, lastLayDay: 0,
-          lastTime: nowS(), wakeOverrideUntil: 0, eggs, goldEggs, best, weight: 0 };
-  act = "none"; feedOn = false; laidT = 0; shownPoops = -1;
+// 換新的蛋時，這些東西跟著玩家走，不跟著雞走
+const KEEP = ["sound", "best", "bestBeat", "bestMem", "eggs", "goldEggs", "dex", "family", "basket", "bag", "mic", "giftKey"];
+function newEgg(v = 0, gen = 1, fromGold = false) {
+  const keep = {};
+  if (pet) KEEP.forEach(k => { if (pet[k] !== undefined) keep[k] = pet[k]; });
+  pet = Object.assign({
+    stage: ST_EGG, gold: false, sick: false, sleeping: false, nightSleep: false, poops: 0, sound: true, taps: 0,
+    layPending: false, alerted: 0, hunger: 0, happy: 0, clean: 0, energy: 0, health: 0, petTokens: 0,
+    poopIn: -1, neglect: 0, hourAcc: 0, happySum: 0, happyN: 0, ageS: 0, lastLayDay: 0,
+    lastTime: nowS(), wakeOverrideUntil: 0, eggs: 0, goldEggs: 0, best: 0, weight: 0,
+    // 網頁版新增
+    variety: v, gen, fromGold, bond: 0, care: { feed: 0, bath: 0, play: 0, pet: 0 }, trait: null, myEggs: 0,
+    cakeKey: "", cakes: 0, bestBeat: 0, bestMem: 0, dex: {}, family: [], basket: [],
+    bag: { worm: 0, veg: 0, cake: 0 }, mic: false, giftKey: "",
+  }, keep);
+  act = "none"; feedOn = false; laidT = 0; shownPoops = -1; tray = null; ev = null;
 }
 function hatch() {
-  Object.assign(pet, { stage: ST_CHICK, hunger: 60, happy: 80, clean: 90, energy: 90, health: 100, petTokens: 4,
+  Object.assign(pet, { stage: ST_CHICK, hunger: 60, happy: pet.fromGold ? 100 : 80, clean: 90, energy: 90, health: 100, petTokens: 4,
                        weight: 40, ageS: 0, lastLayDay: 0, lastTime: nowS(), poopIn: POOP_MIN_SEC });
+  if (pet.fromGold) pet.bond = 20;
+  pet.dex[pet.variety] = (pet.dex[pet.variety] || 0) + 1;
+}
+/* 「外婆家」：照顧不好時咕咕會暫時回外婆家，叫一叫就回來（不會死掉、不會不見） */
+function comeBack() {
+  const day = Math.floor(pet.ageS / DAY_SEC);
+  Object.assign(pet, { stage: day >= HEN_DAY ? ST_HEN : day >= TEEN_DAY ? ST_TEEN : ST_CHICK, hunger: 60, happy: 60,
+                       clean: 80, energy: 80, health: 80, sick: false, poops: 0, neglect: 0, sleeping: false,
+                       nightSleep: false, lastTime: nowS(), poopIn: POOP_MIN_SEC });
+  shownPoops = -1; syncPoops();
+  sx = tx = 120; dir = 1;
+  say("咕咕回來了！\n這次要好好照顧牠喔", 4);
+  play("wake");
+  startAct("happy");
+  save();
+}
+/* 孵籃子裡的蛋：媽媽去農場度假（記進家族），蛋變成下一代 */
+function hatchFromBasket(i) {
+  const egg = pet.basket[i];
+  if (!egg || pet.stage !== ST_HEN) return;
+  pet.basket.splice(i, 1);
+  pet.family.push({ gen: pet.gen, v: pet.variety, gold: pet.gold, days: ageDay(), eggs: pet.myEggs, trait: traitNow() });
+  if (pet.family.length > 30) pet.family.shift();
+  newEgg(egg.v, (pet.gen || 1) + 1, egg.gold);
+  syncPoops();
+  save();
+  mode = "pet";
+  say(`咕咕媽媽去農場度假了\n點蛋殼敲敲看，第 ${pet.gen} 代要出生囉`, 5);
+  play("lay");
+}
+
+/* ===== 個性、親密度、表演 ===== */
+function calcTrait() {
+  const c = pet.care, total = c.feed + c.bath + c.play + c.pet;
+  if (total < 10) return null;
+  // 每天正常照顧大概是：餵 3 次、洗 1 次、玩 1–2 次、摸 5 次，先換算成「比平常多幾倍」再比
+  const score = { glutton: c.feed / 3, tidy: c.bath / 1.2, playful: c.play / 1.5, cuddly: c.pet / 5 };
+  return Object.keys(score).reduce((a, b) => score[b] > score[a] ? b : a);
+}
+const traitNow = () => pet.trait || calcTrait();
+const tricks = () => TRICKS.filter(t => pet.bond >= t.at);
+function addCare(kind, bond) {
+  if (!alive()) return;
+  if (kind && pet.stage !== ST_HEN) pet.care[kind]++;
+  const before = pet.bond;
+  pet.bond += bond;
+  const t = TRICKS.find(t => before < t.at && pet.bond >= t.at);
+  if (t) {
+    say(`咕咕學會「${t.name}」了！\n點兩下咕咕，牠就會表演`, 5);
+    fxSparkles(sx, headY() + 20, 6);
+    play("bonus");
+  }
+}
+function doTrick() {
+  const list = tricks();
+  if (!list.length || !alive() || pet.sleeping) return false;
+  const t = list[rnd(list.length)];
+  startAct(t.id);
+  if (pet.petTokens >= 1) { pet.petTokens = Math.max(0, pet.petTokens - 0.5); pet.happy = clamp(pet.happy + 3); }
+  return true;
+}
+
+/* ===== 下蛋：蛋的品種 ===== */
+function eggVariety(gold) {
+  if (gold) return (pet.gen || 1) >= 2 && rnd(100) < 25 ? 7 : 6;
+  const r = rnd(100), t = traitNow();
+  if (r < 8) return 3;                                   // 突變：黑羽
+  if (r < 50) return pet.variety || 0;                    // 像媽媽
+  if (r < 85 && t) return TRAITS[t].variety;              // 像媽媽的個性
+  return rnd(N_COMMON);
+}
+
+/* ===== 節日（依照今天日期） ===== */
+const CNY = { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3], 2031: [1, 23], 2032: [2, 11] };
+function holiday() {
+  const d = today(), m = d.getMonth() + 1, day = d.getDate();
+  if (m === 12 && day >= 24 && day <= 26) return { id: "xmas", hat: "HAT_SANTA", snow: true, greet: "聖誕快樂！\n咕咕戴上聖誕帽了" };
+  if (m === 1 && day === 1) return { id: "newyear", hat: "HAT_PARTY", greet: "新年快樂！" };
+  const c = CNY[d.getFullYear()];
+  if (c) {
+    const diff = Math.round((new Date(d.getFullYear(), m - 1, day) - new Date(d.getFullYear(), c[0] - 1, c[1])) / 864e5);
+    if (diff >= 0 && diff <= 2) return { id: "cny", hat: null, greet: "新年快樂！恭喜發財\n咕咕給你一個紅包" };
+  }
+  if (alive() && pet.ageS >= 7 * DAY_SEC && Math.floor(pet.ageS / DAY_SEC) % 7 === 0)
+    return { id: "bday", hat: "HAT_PARTY", greet: `今天咕咕 ${Math.floor(pet.ageS / DAY_SEC / 7)} 週大了！\n生日快樂` };
+  return null;
+}
+/* 節日每天第一次打開送一個禮物；回傳有沒有送 */
+function holidayGift() {
+  const h = holiday();
+  if (!h || !alive()) return false;
+  const key = dateKey(today()) + ":" + h.id;
+  if (pet.giftKey === key) return false;
+  pet.giftKey = key;
+  giveFood("cake", 1);
+  if (window.Buddy) Buddy.add(2);
+  say(h.greet + "\n（背包多了一塊蛋糕）", 5);
+  play("happy");
+  fxSparkles(sx, headY() + 20, 6);
+  save();
+  return true;
+}
+function giveFood(id, n) {
+  if (!FOODS[id] || id === "corn") return 0;
+  const before = pet.bag[id] || 0;
+  pet.bag[id] = Math.min(BAG_MAX, before + n);
+  return pet.bag[id] - before;
 }
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(pet)); } catch (e) { /* 私密瀏覽等情況存不了，照樣能玩 */ }
@@ -179,7 +355,12 @@ function save() {
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    if (s && typeof s.stage === "number") { newEgg(); pet = Object.assign(pet, s); return true; }
+    if (s && typeof s.stage === "number") {
+      newEgg();
+      pet = Object.assign(pet, s);
+      if (alive() && !pet.dex[pet.variety]) pet.dex[pet.variety] = 1;   // 舊存檔：現在這隻記進圖鑑
+      return true;
+    }
   } catch (e) { /* 忽略壞掉的存檔 */ }
   newEgg();
   return false;
@@ -256,6 +437,7 @@ function simStep(dt, now) {
     if (stage === ST_HEN) {
       pet.gold = pet.happyN > 0 && pet.happySum / pet.happyN >= GOLD_HAPPY_AVG;
       pet.lastLayDay = day;
+      pet.trait = calcTrait() || "cuddly";   // 長大後個性就定了
     }
     const minW = stage === ST_HEN ? 900 : 200;
     if (pet.weight < minW) pet.weight = minW;
@@ -316,13 +498,102 @@ function unlockAudio() {
     }
     if (ac.state === "suspended") ac.resume();
   } catch (e) { ac = null; }
+  if (pet && pet.mic && !mic.stream && !mic.pending) startMic(true);
 }
+
+/* ===== 麥克風：拍手、吹氣、吹口哨（要在狀態頁打開，只在網頁開著時聽） =====
+ * 不錄音、不上傳，只看音量和頻率：
+ *   拍手 = 很短的大聲（一下就沒了）
+ *   吹氣 = 持續的低頻噪音
+ *   口哨 = 持續、單一音高的聲音 */
+const mic = { stream: null, an: null, td: null, fd: null, pending: false, floor: 0.01, prev: 0, onset: null,
+              tonal: 0, blow: 0, cd: 0, level: 0, muteUntil: 0, last: "" };
+async function startMic(quiet) {
+  if (!navigator.mediaDevices?.getUserMedia) { if (!quiet) say("這個瀏覽器不能用麥克風", 3); pet.mic = false; return false; }
+  unlockAudio();
+  if (!ac) return false;
+  mic.pending = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    if (!pet.mic) { stream.getTracks().forEach(t => t.stop()); return false; }   // 等授權的時候被關掉了
+    mic.stream = stream;
+    mic.an = ac.createAnalyser();
+    mic.an.fftSize = 1024;
+    mic.an.smoothingTimeConstant = 0;
+    ac.createMediaStreamSource(stream).connect(mic.an);
+    mic.td = new Float32Array(mic.an.fftSize);
+    mic.fd = new Uint8Array(mic.an.frequencyBinCount);
+    if (!quiet) say("麥克風打開了！\n拍拍手、吹口氣、吹口哨試試看", 4);
+    return true;
+  } catch (e) {
+    pet.mic = false;
+    save();
+    if (!quiet) say("沒辦法打開麥克風", 3);
+    return false;
+  } finally {
+    mic.pending = false;
+  }
+}
+function stopMic() {
+  mic.stream?.getTracks().forEach(t => t.stop());
+  mic.stream = mic.an = null;
+  mic.level = 0;
+}
+function micFrame() {
+  if (!mic.an || document.visibilityState !== "visible") return;
+  const an = mic.an, td = mic.td, fd = mic.fd;
+  an.getFloatTimeDomainData(td);
+  let sum = 0;
+  for (let i = 0; i < td.length; i++) sum += td[i] * td[i];
+  const rms = Math.sqrt(sum / td.length);
+  mic.level = rms;
+  if (mic.cd > 0) mic.cd--;
+  if (performance.now() < mic.muteUntil) { mic.prev = rms; mic.onset = null; mic.tonal = mic.blow = 0; return; }
+
+  an.getByteFrequencyData(fd);
+  const hz = ac.sampleRate / an.fftSize, bin = f => Math.min(fd.length - 1, Math.round(f / hz));
+  let peak = 0, peakI = 0, avg = 0, low = 0, all = 0;
+  for (let i = bin(500); i <= bin(5000); i++) { avg += fd[i]; if (fd[i] > peak) { peak = fd[i]; peakI = i; } }
+  avg /= bin(5000) - bin(500) + 1;
+  for (let i = 1; i <= bin(8000); i++) {
+    const p = Math.pow(10, (fd[i] / 255 * 70 - 100) / 10);   // 0–255 換回線性能量（analyser 預設 -100～-30 dB）
+    all += p;
+    if (i * hz < 350) low += p;
+  }
+  const tonal = peak > 150 && peak - avg > 80;
+
+  if (rms < mic.floor * 2) mic.floor = Math.max(0.002, mic.floor * 0.95 + rms * 0.05);
+  // 拍手：突然變大聲，150 毫秒內就掉下來
+  if (!mic.onset && rms > Math.max(0.08, mic.floor * 10) && rms > mic.prev * 3) mic.onset = { peak: rms, n: 0 };
+  else if (mic.onset) {
+    mic.onset.n++;
+    mic.onset.peak = Math.max(mic.onset.peak, rms);
+    if (rms < mic.onset.peak * 0.3) { if (mic.onset.n <= 3) micEvent("clap"); mic.onset = null; }
+    else if (mic.onset.n > 4) mic.onset = null;
+  }
+  // 口哨：連續 0.4 秒，單一音高
+  const loud = rms > Math.max(0.015, mic.floor * 4);
+  mic.tonal = loud && tonal && peakI * hz > 600 && peakI * hz < 4000 ? mic.tonal + 1 : 0;
+  if (mic.tonal === 8) micEvent("whistle");
+  // 吹氣：連續 0.4 秒，大部分能量在低頻（講話不會這麼低）
+  mic.blow = rms > Math.max(0.04, mic.floor * 6) && !tonal && all > 0 && low / all > 0.55 ? mic.blow + 1 : 0;
+  if (mic.blow === 8) micEvent("blow");
+  mic.prev = rms;
+}
+// 小遊戲用的單音、表演唱的歌
+const NOTE = { C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880, C6: 1047 };
+const tone = (f, ms = 160) => [S_(f, f, ms, SINE, 70)];
+TRACKS.song = ["G5", "E5", "E5", "F5", "D5", "D5", "C5", "D5", "E5", "F5", "G5", "G5", "G5"].map(n => S_(NOTE[n] * 2, NOTE[n] * 2, 150, SINE, 60));
+TRACKS.chirp = [S_(3200, 4200, 50, SINE, 60), REST(40), S_(3400, 4400, 50, SINE, 60), REST(40), S_(3000, 3900, 60, SINE, 60)];
 function play(name) {
   if (!pet.sound || !ac || ac.state !== "running") return;
+  const track = typeof name === "string" ? TRACKS[name] : name;
+  if (!track) return;
   playing.forEach(n => { try { n.stop(); } catch (e) {} });   // 新的音效打斷舊的
   playing = [];
   let t = ac.currentTime + 0.01;
-  for (const [f0, f1, ms, wave, vol] of TRACKS[name]) {
+  mic.muteUntil = performance.now() + track.reduce((s, x) => s + x[2], 0) + 350;   // 自己的聲音不要被麥克風當成拍手
+  for (const [f0, f1, ms, wave, vol] of track) {
     const dur = ms / 1000;
     if (vol) {
       const g = ac.createGain();
@@ -354,10 +625,26 @@ function play(name) {
 
 /* ===== 像素圖繪製（快取成小畫布，再放大畫上去） ===== */
 const sprCache = new Map();
-function recolor(c, ch, row, flags) {
+const mix = (a, b, t) => (((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t) << 16) | (((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t) << 8) | ((a & 255) * (1 - t) + (b & 255) * t);
+/* 品種上色：kind = "pet"（雞）或 "egg"（蛋殼斑點）；v < 0 表示不換色 */
+function varietyColor(c, ch, x, row, h, v, kind, flags) {
+  const V = VARIETIES[v];
+  if (kind === "egg") {
+    if (ch !== "B") return c;
+    return V.rainbow ? RAINBOW[row % RAINBOW.length] : V.egg;
+  }
+  const map = (ch === "Y" || ch === "y") ? V.chick : V.hen;
+  let out = map[ch] !== undefined ? map[ch] : c;
+  if (V.rainbow && (ch === "W" || ch === "Y")) out = mix(RAINBOW[Math.floor(row * RAINBOW.length / h)], 0xFFFFFF, 0.35);
+  if (V.spots && ch === "W" && (x * 3 + row * 5) % 7 === 0) out = V.spots;
+  if (V.spots && ch === "Y" && (x + row * 2) % 5 === 0) out = 0xC98A1A;
+  if ((flags & F_TEEN) && v > 0 && (ch === "W" || ch === "w")) out = mix(out, ch === "W" ? 0xFFF1C2 : 0xEBD49A, 0.45);
+  return out;
+}
+function recolor(c, ch, row, flags, varied = false) {
   if (flags & F_TEEN) {
-    if (ch === "W") c = 0xFFF1C2;
-    else if (ch === "w") c = 0xEBD49A;
+    if (ch === "W" && !varied) c = 0xFFF1C2;    // 有品種顏色時，varietyColor 已經調成中雞的淡色
+    else if (ch === "w" && !varied) c = 0xEBD49A;
     else if ((ch === "R" || ch === "r") && row < 3) c = null;
     else if (ch === "R") c = 0xF2836B;
   }
@@ -371,10 +658,13 @@ function recolor(c, ch, row, flags) {
     const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
     c = (((r * 6 + 0x8F * 4) / 10 | 0) << 16) | (((g * 6 + 0xCB * 4) / 10 | 0) << 8) | ((b * 6 + 0x6B * 4) / 10 | 0);
   }
+  if ((flags & F_SHADOW) && c != null) c = 0xE6D5BF;   // 圖鑑裡還沒收集到的：只剩剪影
   return c;
 }
-function sprite(name, flags = 0) {
-  const key = name + ":" + flags;
+const spriteKind = name => /^SPR_(CHICK|HEN)/.test(name) ? "pet" : name === "SPR_EGG" ? "egg" : null;
+function sprite(name, flags = 0, v = -1) {
+  const kind = v > 0 ? spriteKind(name) : null;
+  const key = name + ":" + flags + ":" + (kind ? v : 0);
   let cv = sprCache.get(key);
   if (cv) return cv;
   const sp = SPR[name], h = sp.rows.length, w = sp.rows[0].length;
@@ -388,7 +678,9 @@ function sprite(name, flags = 0) {
       const sxx = (flags & F_FLIP) ? w - 1 - x : x;
       let ch = sp.rows[y][sxx];
       if ((flags & F_EYES) && ch === "K" && y + 1 < h && sp.rows[y + 1][sxx] === "K" && sxx > 0) ch = sp.rows[y][sxx - 1];
-      const c = recolor(ch in PAL ? PAL[ch] & 0xFFFFFF : null, ch, y, flags);
+      let c = ch in PAL ? PAL[ch] & 0xFFFFFF : null;
+      if (kind && c != null) c = varietyColor(c, ch, sxx, y, h, v, kind, flags);
+      c = recolor(c, ch, y, flags, !!kind);
       if (c != null) put(x, y + feet, c);
     }
   }
@@ -401,8 +693,8 @@ function sprite(name, flags = 0) {
   sprCache.set(key, cv);
   return cv;
 }
-function drawSpr(name, flags, x, y, scale) {
-  const cv = sprite(name, flags);
+function drawSpr(name, flags, x, y, scale, v = -1) {
+  const cv = sprite(name, flags, v);
   ctx.drawImage(cv, Math.round(x), Math.round(y), cv.width * scale, cv.height * scale);
 }
 
@@ -435,7 +727,17 @@ function petFlags() {
 let petDraw = null;   // 這一格要畫的雞：{name, flags, x, y, scale}
 function petRender(fr, flags, lift) {
   const name = petSprite(fr), sc = petScale(), [w, h] = spSize(name);
-  petDraw = { name, flags, x: sx - w * sc / 2, y: GROUND_Y - h * sc - lift, scale: sc };
+  petDraw = { name, flags, x: sx - w * sc / 2, y: GROUND_Y - h * sc - lift, scale: sc, v: pet.variety || 0 };
+}
+/* 節日帽子戴的位置：[頭頂中心 x, 帽緣 y]（像素圖格子座標） */
+const HAT_AT = { SPR_CHICK_STAND: [8.5, 2], SPR_CHICK_PECK: [8.5, 6], SPR_CHICK_FLAP: [8.5, 2],
+                 SPR_HEN_STAND: [12.5, 3], SPR_HEN_PECK: [12.5, 7], SPR_HEN_FLAP: [12.5, 3] };
+function drawHat(pd, hatName) {
+  const at = HAT_AT[pd.name];
+  if (!at) return;
+  const [w] = spSize(pd.name), [hw, hh] = spSize(hatName), feet = pd.flags & F_SIT ? SPR[pd.name].feet : 0;
+  const cx = pd.flags & F_FLIP ? w - at[0] : at[0];
+  drawSpr(hatName, pd.flags & F_FLIP, pd.x + (cx - hw / 2) * pd.scale, pd.y + (at[1] + feet - hh + 1) * pd.scale, pd.scale);
 }
 
 /* ===== 特效 ===== */
@@ -472,27 +774,31 @@ function doAction(m) {
   if (act !== "none") return;
   if (pet.sleeping && m !== M_SLEEP) { refuse("噓…牠在睡覺"); return; }
   switch (m) {
-    case M_FEED:
-      if (!feedAt(30 + rnd(W - 60))) return;
-      break;
+    case M_FEED:   // 打開食物盤，從盤子裡選要吃什麼
+      tray = tray ? null : { sel: 0 };
+      pick = null;
+      play("tick");
+      return;
     case M_BATH:
       if (pet.clean >= 95 && pet.poops === 0) { refuse("已經很乾淨了"); return; }
-      pet.happy = clamp(pet.happy + (pet.clean < 60 ? 6 : 2));
+      pet.happy = clamp(pet.happy + (pet.clean < 60 ? 6 : 2) + (traitNow() === "tidy" ? 4 : 0));
       pet.clean = 100;
+      addCare("bath", 1);
       startAct("clean");
       play("clean");
-      say("洗澎澎～", 2);
+      say(traitNow() === "tidy" ? "最喜歡洗澡了！" : "洗澎澎～", 2);
       break;
     case M_PLAY:
       if (pet.sick) refuse("生病了，不想玩");
       else if (pet.energy < 15) refuse("太累了，想睡覺");
       else if (pet.hunger < 10) refuse("肚子太餓了，先餵我");
-      else startGame();
+      else { pick = pick ? null : { sel: 0 }; tray = null; play("tick"); }
       break;
     case M_PET: {
       const gain = pet.petTokens >= 1 ? 6 : 1;
       pet.petTokens = Math.max(0, pet.petTokens - 1);
-      pet.happy = clamp(pet.happy + gain);
+      pet.happy = clamp(pet.happy + gain + (gain > 1 && traitNow() === "cuddly" ? 3 : 0));
+      if (gain > 1) addCare("pet", 1);
       startAct("pet");
       play(pet.stage === ST_CHICK ? "peep" : "cluck");
       say(gain > 1 ? "好舒服～" : "摸太多次了啦", 2);
@@ -534,21 +840,35 @@ function doAction(m) {
   save();
 }
 
-/* 把飼料撒在 x；成功回傳 true */
-function feedAt(x) {
+/* 把食物放在 x；成功回傳 true */
+function feedAt(x, food = "corn") {
   if (!alive()) return false;
+  const F = FOODS[food];
   if (pet.sleeping) { refuse("噓…牠在睡覺"); return false; }
   if (act === "eat") { say("還在吃上一份", 2); return false; }
   if (act !== "none") return false;
-  if (pet.hunger >= 90) { refuse("吃不下了啦～"); return false; }
-  pet.hunger = clamp(pet.hunger + FEED_AMOUNT);
-  pet.happy = clamp(pet.happy + 3);
-  pet.weight += pet.stage === ST_CHICK ? 4 : pet.stage === ST_TEEN ? 15 : 10;
+  if (food !== "corn" && !(pet.bag[food] > 0)) { say(`背包裡沒有${F.name}了`, 2); return false; }
+  // 蛋糕是另一個胃
+  if (pet.hunger >= (food === "cake" ? 98 : 90)) { refuse("吃不下了啦～"); return false; }
+  if (food !== "corn") pet.bag[food]--;
+  pet.hunger = clamp(pet.hunger + F.hunger);
+  pet.happy = clamp(pet.happy + F.happy + (traitNow() === "glutton" ? 3 : 0));
+  pet.health = clamp(pet.health + F.health);
+  pet.weight += (pet.stage === ST_CHICK ? 4 : pet.stage === ST_TEEN ? 15 : 10) + (food === "cake" ? 10 : 0);
   if (pet.poopIn < 0) pet.poopIn = POOP_MIN_SEC + rnd(POOP_RAND_SEC);
+  let msg = F.say;
+  if (food === "cake") {   // 一天吃超過一塊蛋糕，可能會肚子痛
+    const k = dateKey(today());
+    if (pet.cakeKey !== k) { pet.cakeKey = k; pet.cakes = 0; }
+    if (++pet.cakes >= 2 && !pet.sick && rnd(100) < 40) { pet.sick = true; msg = "甜的吃太多…\n肚子痛痛"; play("sick"); }
+  }
+  addCare("feed", 1);
   feedX = Math.min(W - 24, Math.max(24, x));
+  feedFood = food;
   feedOn = true;
+  tray = null;
   startAct("eat");
-  say("開飯囉！", 2);
+  say(msg, 2);
   save();
   return true;
 }
@@ -607,7 +927,7 @@ function eggFrame() {
   } else if (frame % 80 < 6) {
     shake = Math.floor(frame / 3) % 2 ? 5 : -5;
   }
-  petDraw = { name: "SPR_EGG", flags: f, x: 120 - 30 + shake, y: GROUND_Y - 70, scale: 5 };
+  petDraw = { name: "SPR_EGG", flags: f | (pet.fromGold ? F_GOLD : 0), x: 120 - 30 + shake, y: GROUND_Y - 70, scale: 5, v: pet.variety || 0 };
 }
 function petFrame() {
   petDraw = null;
@@ -629,21 +949,75 @@ function petFrame() {
       if (!pet.sleeping) fr = (frame >> 2) % 2 ? FR_FLAP : FR_STAND;
       tx = sx;
       break;
-    case "none":
+    case "none": {
+      const trait = traitNow(), steer = pet.sleeping ? null : evSteer();
+      if (steer != null) tx = Math.min(hi, Math.max(lo, steer));
       if (pet.sleeping) {
         extra = F_SIT | F_EYES;
         if (frame % 30 === 0) fxSpawn("ICO_ZZZ", sx + dir * 30, headY() + 10, 0.5, -0.8, 34);
       } else if (Math.abs(tx - sx) > 0.5) {
-        moveToward(tx, pet.stage === ST_CHICK ? 1.6 : 2.0);
+        const fast = trait === "playful" || (ev && ev.type === "butterfly");
+        moveToward(tx, (pet.stage === ST_CHICK ? 1.6 : 2.0) * (fast ? 1.4 : 1));
         lift = (Math.floor(frame / 3) % 2) * sc;
+      } else if (steer != null) {
+        evArrive();
       } else if (idle > 0) {
         idle--;
         if (peck > 0) { peck--; fr = (peck >> 2) % 2 ? FR_PECK : FR_STAND; }
-        else if (rnd(70) === 0) peck = 16;
+        else if (rnd(trait === "glutton" ? 25 : 70) === 0) peck = 16;
       } else {
-        tx = lo + rnd(hi - lo);
+        // 依個性決定下一個小動作
+        const r = rnd(100);
+        if (trait === "playful" && r < 30) { startAct("hop"); break; }
+        if (trait === "tidy" && r < 25) { startAct("preen"); break; }
+        tx = trait === "cuddly" && r < 50 ? 100 + rnd(40) : lo + rnd(hi - lo);
         idle = 30 + rnd(90);
       }
+      break;
+    }
+    case "hop":      // 愛玩：原地跳跳
+      actT++;
+      fr = (actT >> 2) % 2 ? FR_FLAP : FR_STAND;
+      lift = Math.round(Math.abs(Math.sin(actT * 0.35)) * 10);
+      if (actT >= 27) { act = "none"; idle = 20; }
+      break;
+    case "preen":    // 愛乾淨：整理羽毛
+      actT++;
+      extra = F_EYES;
+      fr = (actT >> 3) % 2 ? FR_PECK : FR_STAND;
+      if (actT % 8 === 0) dir = -dir;
+      if (actT >= 40) { act = "none"; idle = 20; }
+      break;
+    case "blown":    // 被麥克風吹氣：瞇眼、往後退、羽毛飄起來
+      actT++;
+      extra = F_EYES;
+      fr = FR_FLAP;
+      if (actT < 12) sx = Math.min(hi, Math.max(lo, sx - dir * 1.5));
+      if (actT % 6 === 1) fxSpawn("ICO_FEATHER", sx + rnd(30) - 15, headY() + 20, -dir * (0.8 + rnd(5) * 0.2), -0.6, 26);
+      if (actT >= 30) { act = "none"; tx = sx; }
+      break;
+    case "spin":     // 表演：轉圈圈
+      actT++;
+      dir = Math.floor(actT / 3) % 2 ? -1 : 1;
+      lift = actT < 24 ? 4 : 0;
+      if (actT === 1) play("wake");
+      if (actT >= 30) { act = "none"; fxSparkles(sx, headY() + 20, 4); }
+      break;
+    case "dance":    // 表演：跳舞
+      actT++;
+      if (actT === 1) play("happy");
+      fr = (actT >> 2) % 2 ? FR_FLAP : FR_STAND;
+      lift = Math.round(Math.abs(Math.sin(actT * 0.4)) * 12);
+      if (actT % 8 === 0) dir = -dir;
+      if (actT % 10 === 1) fxHearts(1);
+      if (actT >= 60) act = "none";
+      break;
+    case "sing":     // 表演：唱歌
+      actT++;
+      if (actT === 1) play("song");
+      fr = (actT >> 3) % 2 ? FR_FLAP : FR_STAND;
+      if (actT % 8 === 1) fxSpawn("ICO_NOTE", sx + dir * (20 + rnd(20)), headY() + 4, dir * 0.5, -1.1, 30);
+      if (actT >= 44) act = "none";
       break;
     case "eat": {
       const d = sx < feedX ? 1 : -1;
@@ -657,7 +1031,7 @@ function petFrame() {
       actT++;
       fr = Math.floor(actT / 5) % 2 ? FR_PECK : FR_STAND;
       if (actT % 20 === 1) play("eat");
-      if (actT >= 60) { feedOn = false; fxHearts(2); act = "none"; }
+      if (actT >= 60) { feedOn = false; fxHearts(feedFood === "cake" || feedFood === "worm" ? 4 : 2); act = "none"; }
       break;
     }
     case "happy":
@@ -699,12 +1073,20 @@ function petFrame() {
       if (actT === 45) {
         laidGold = pet.gold && rnd(100) < 30;
         pet.eggs++;
+        pet.myEggs++;
         if (window.Buddy) Buddy.add(2);
         if (laidGold) pet.goldEggs++;
         laidX = Math.min(W - 28, Math.max(4, sx - dir * (petHalfW() + 6) - 12));   // 放在尾巴後面
         laidT = 200;
         play("lay");
-        say(laidGold ? "下了一顆金蛋！" : "下了一顆蛋！", 3);
+        const egg = { v: eggVariety(laidGold), gold: laidGold };
+        if (pet.basket.length < BASKET_MAX) {
+          pet.basket.push(egg);
+          say(`${laidGold ? "下了一顆金蛋！" : "下了一顆蛋！"}\n放進雞蛋籃（${pet.basket.length}/${BASKET_MAX}）`, 4);
+        } else {
+          if (window.Buddy) Buddy.add(1);
+          say(`${laidGold ? "下了一顆金蛋！" : "下了一顆蛋！"}\n籃子滿了，送給鄰居換一顆星星`, 4);
+        }
         save();
       }
       if (actT >= 70) act = "none";
@@ -716,34 +1098,63 @@ function petFrame() {
 
   petRender(fr, petFlags() | extra, lift);
   bubbleFrame();
+  chatFrame();
 }
 
-/* ===== 小遊戲：接玉米 ===== */
+/* ===== 小遊戲：三選一（接玉米、咕咕節拍、記憶咕咕） ===== */
+const GAMES = [
+  { id: "corn", name: "接玉米", ico: "ITEM_CORN", how: "接玉米！手指左右拖動小雞", best: () => pet.best },
+  { id: "beat", name: "咕咕節拍", ico: "ICO_NOTE", how: "蛋滾到圈圈裡時\n點一下畫面（或拍手）", best: () => pet.bestBeat },
+  { id: "mem", name: "記憶咕咕", ico: "ICO_HEART", how: "記住咕咕唱的順序\n照順序點花朵", best: () => pet.bestMem },
+];
 const GAME_FRAMES = 20 * 1000 / FRAME_MS;
-function startGame() {
+const BEAT_X = 84, BEAT_Y = GROUND_Y - 44, BEAT_SPEED = 3;   // 節拍：蛋滾到 BEAT_X 的圈圈時要點
+const MEM_PADS = [[50, 0xFF6B6B, "C5"], [120, 0xFFD43B, "E5"], [190, 0x4DABF7, "G5"]], MEM_Y = 52;   // 記憶：三朵花
+const MELODY = ["E5", "D5", "C5", "D5", "E5", "E5", "E5", "D5", "D5", "D5", "E5", "G5", "G5"];   // 節拍打中時依序唱出來
+
+function startGame(kind) {
+  pick = null;
+  tray = null;
   mode = "game";
-  game = { t: 0, score: 0, stun: 0, caught: 0, items: [] };
-  sx = 120;
+  game = { kind, t: 0, score: 0, stun: 0, caught: 0, items: [], drops: { worm: 0 } };
   act = "none";
   feedOn = false;
   laidT = 0;
   bubbleT = 0;
+  ev = null;
   syncPoops();
-  say("接玉米！手指左右拖動小雞", 3);
+  if (kind === "corn") sx = 120;
+  if (kind === "beat") { sx = 40; dir = 1; Object.assign(game, { notes: [], combo: 0, maxCombo: 0, next: 40, judge: "", judgeT: 0, mi: 0 }); }
+  if (kind === "mem") { sx = 120; Object.assign(game, { seq: [rnd(3), rnd(3)], phase: "wait", pt: 20, i: 0, lit: -1, litT: 0 }); }
+  say(GAMES.find(g => g.id === kind).how, 3);
   play("happy");
 }
 function endGame() {
-  const gain = 5 + game.score * 2;
-  pet.happy = clamp(pet.happy + Math.min(35, gain));
+  const g = game, info = GAMES.find(x => x.id === g.kind);
+  const gain = 5 + g.score * (g.kind === "mem" ? 5 : g.kind === "beat" ? 1 : 2);
+  pet.happy = clamp(pet.happy + Math.min(35, gain) + (traitNow() === "playful" ? 5 : 0));
   pet.energy = clamp(pet.energy - 10);
   pet.hunger = clamp(pet.hunger - 5);
-  const record = game.score > pet.best;
-  if (record) pet.best = game.score;
+  const bestKey = { corn: "best", beat: "bestBeat", mem: "bestMem" }[g.kind];
+  const record = g.score > (pet[bestKey] || 0);
+  if (record) pet[bestKey] = g.score;
+  // 玩出來的東西放進背包
+  const got = [];
+  const give = (id, n) => { const k = giveFood(id, n); if (k > 0) got.push(`${FOODS[id].name}×${k}`); };
+  if (g.kind === "corn") give("worm", g.drops.worm);
+  if (g.kind === "beat") { if (g.score >= 12) give("veg", 1); if (g.score >= 30) give("cake", 1); }
+  if (g.kind === "mem") { if (g.score >= 3) give("worm", 1); if (g.score >= 5) give("veg", 1); if (g.score >= 8) give("cake", 1); }
   mode = "pet";
   shownPoops = 0;
   syncPoops();
-  say(`得到 ${game.score} 分！${record ? "\n新紀錄！" : ""}`, 4);
-  if (window.Buddy && game.score >= 5) Buddy.add(game.score >= 10 ? 2 : 1);
+  const unit = g.kind === "mem" ? "關" : "分";
+  say(`${info.name}：${g.score} ${unit}！${record ? "新紀錄！" : ""}${got.length ? "\n拿到 " + got.join("、") : ""}`, 4);
+  if (window.Buddy) {
+    const good = g.kind === "corn" ? g.score >= 5 : g.kind === "beat" ? g.score >= 12 : g.score >= 3;
+    const great = g.kind === "corn" ? g.score >= 10 : g.kind === "beat" ? g.score >= 30 : g.score >= 6;
+    if (good) Buddy.add(great ? 2 : 1);
+  }
+  addCare("play", 2);
   play("gameover");
   tx = sx;
   startAct("happy");
@@ -753,10 +1164,23 @@ function endGame() {
 function gameFrame() {
   const g = game;
   g.t++;
+  if (g.kind === "beat") beatFrame(g);
+  else if (g.kind === "mem") memFrame(g);
+  else cornFrame(g);
+  if (game) {   // endGame 會把 game 清掉
+    let f = (dir < 0 ? F_FLIP : 0) | (pet.stage === ST_TEEN ? F_TEEN : 0) | (pet.stage === ST_HEN && pet.gold ? F_GOLD : 0);
+    let fr = FR_STAND;
+    if (g.stun > 0) { g.stun--; f |= F_EYES; }
+    else if (g.caught > 0) { g.caught--; fr = FR_FLAP; }
+    petRender(fr, f, g.caught > 0 && g.kind !== "corn" ? 6 : 0);
+  }
+}
+
+/* 接玉米：玉米 +1、蟲 +3（也會放進背包）、石頭會暈 */
+function cornFrame(g) {
   const sc = petScale();
   const left = Math.floor((GAME_FRAMES - g.t) * FRAME_MS / 1000) + 1;
   if (g.t > 60 && g.t % 4 === 0) say(`分數 ${g.score}　剩 ${left} 秒`, 1);
-
   const interval = Math.max(7, 16 - Math.floor(g.t / 40));
   if (g.t % interval === 0 && g.items.length < 6) {
     const r = rnd(100), kind = r < 68 ? 0 : r < 80 ? 1 : 2;
@@ -769,6 +1193,7 @@ function gameFrame() {
       if (it.kind === 2) { g.stun = 20; g.score = Math.max(0, g.score - 1); play("bad"); }
       else {
         g.score += it.kind === 1 ? 3 : 1;
+        if (it.kind === 1) g.drops.worm++;
         g.caught = 6;
         play(it.kind === 1 ? "bonus" : "catch");
         if (it.kind === 1) fxSpawn("ICO_SPARKLE", it.x, it.y, 0, -1, 14);
@@ -777,30 +1202,110 @@ function gameFrame() {
     }
     return it.y <= GROUND_Y - 10;
   });
-  let f = (dir < 0 ? F_FLIP : 0) | (pet.stage === ST_TEEN ? F_TEEN : 0) | (pet.stage === ST_HEN && pet.gold ? F_GOLD : 0);
-  let fr = FR_STAND;
-  if (g.stun > 0) { g.stun--; f |= F_EYES; }
-  else if (g.caught > 0) { g.caught--; fr = FR_FLAP; }
-  petRender(fr, f, 0);
   if (g.t >= GAME_FRAMES) endGame();
 }
+
+/* 咕咕節拍：蛋從右邊滾過來，滾到圈圈時點一下；打中會唱出一首歌 */
+function beatFrame(g) {
+  const interval = g.t > 220 ? 10 : 12;
+  if (g.t >= g.next && g.t < GAME_FRAMES - 70) {
+    g.next = g.t + interval * (rnd(100) < 25 ? 2 : 1);
+    g.notes.push({ x: W + 10, gold: rnd(100) < 12 });
+  }
+  g.notes = g.notes.filter(n => {
+    n.x -= BEAT_SPEED;
+    if (n.x < BEAT_X - 14) { g.combo = 0; g.judge = "沒點到"; g.judgeT = 10; return false; }
+    return true;
+  });
+  if (g.judgeT > 0) g.judgeT--;
+  if (g.t % 20 === 0) say(`分數 ${g.score}　連擊 ${g.combo}　剩 ${Math.floor((GAME_FRAMES - g.t) * FRAME_MS / 1000) + 1} 秒`, 1);
+  if (g.t >= GAME_FRAMES) endGame();
+}
+function beatHit() {
+  const g = game;
+  let best = null;
+  for (const n of g.notes) if (Math.abs(n.x - BEAT_X) <= 13 && (!best || Math.abs(n.x - BEAT_X) < Math.abs(best.x - BEAT_X))) best = n;
+  if (!best) { g.combo = 0; g.judge = "太早了"; g.judgeT = 8; play("tap"); return; }
+  g.notes.splice(g.notes.indexOf(best), 1);
+  const perfect = Math.abs(best.x - BEAT_X) <= 5;
+  g.score += (perfect ? 2 : 1) * (best.gold ? 2 : 1);
+  g.combo++;
+  g.maxCombo = Math.max(g.maxCombo, g.combo);
+  if (g.combo % 5 === 0) { g.score += 2; fxSparkles(BEAT_X, BEAT_Y, 3); }
+  g.judge = perfect ? "完美！" : "不錯";
+  g.judgeT = 8;
+  g.caught = 5;
+  play(tone(NOTE[MELODY[g.mi++ % MELODY.length]] * (best.gold ? 2 : 1), 140));
+  fxSpawn(best.gold ? "ICO_SPARKLE" : "ICO_NOTE", BEAT_X, BEAT_Y - 10, 0, -1.2, 16);
+}
+
+/* 記憶咕咕：咕咕依序唱三朵花的音，玩家照順序點回去，每關多一個音 */
+function memFrame(g) {
+  if (g.litT > 0 && --g.litT === 0) g.lit = -1;
+  if (g.phase === "wait") {
+    if (--g.pt <= 0) { g.phase = "show"; g.i = 0; g.pt = 0; say(`第 ${g.seq.length - 1} 關：仔細聽`, 2); }
+  } else if (g.phase === "show") {
+    const gap = g.seq.length > 6 ? 10 : 14;
+    if (--g.pt <= 0) {
+      if (g.i >= g.seq.length) { g.phase = "input"; g.i = 0; say("換你了！", 2); return; }
+      memLight(g.seq[g.i++], gap - 4);
+      g.caught = 4;
+      g.pt = gap;
+    }
+  } else if (g.phase === "fail") {
+    if (--g.pt <= 0) endGame();
+  }
+}
+function memLight(i, t) {
+  game.lit = i;
+  game.litT = t;
+  dir = MEM_PADS[i][0] >= sx ? 1 : -1;
+  play(tone(NOTE[MEM_PADS[i][2]], 260));
+}
+function memPress(i) {
+  const g = game;
+  if (g.phase !== "input" || i < 0 || i > 2) return;
+  memLight(i, 6);
+  if (g.seq[g.i] !== i) {
+    g.phase = "fail";
+    g.pt = 30;
+    g.stun = 30;
+    say(`唱錯了！正確是第 ${g.seq[g.i] + 1} 朵`, 2);
+    setTimeout(() => play("bad"), 280);
+    return;
+  }
+  if (++g.i >= g.seq.length) {
+    g.score++;
+    g.caught = 10;
+    fxSparkles(sx, headY() + 20, 3);
+    if (g.score >= 20) { g.phase = "fail"; g.pt = 20; say("全部過關！好厲害", 2); return; }
+    g.seq.push(rnd(3));
+    g.phase = "wait";
+    g.pt = 22;
+    say("答對了！", 1);
+  }
+}
+
 function gameDragTo(x) {
-  if (!game || game.stun > 0) return;
+  if (!game || game.kind !== "corn" || game.stun > 0) return;
   const lo = petHalfW() - 10, hi = W - petHalfW() + 10, nx = Math.min(hi, Math.max(lo, x));
   if (Math.abs(nx - sx) > 0.5) dir = nx > sx ? 1 : -1;
   sx = nx;
 }
 function gameButton(b) {
   if (b === "long") { endGame(); return; }
+  if (game.kind === "beat") { beatHit(); return; }
+  if (game.kind === "mem") { memPress(b === "up" ? 0 : b === "ok" ? 1 : 2); return; }
   if (game.stun > 0) return;
   const lo = petHalfW() - 10, hi = W - petHalfW() + 10;
   if (b === "up") { dir = -1; sx = Math.max(lo, sx - 18); }
   else if (b === "down") { dir = 1; sx = Math.min(hi, sx + 18); }
 }
 
-/* ===== 狀態頁 ===== */
-const ST_ROWS = ["sound", "reset", "back"];
-function openStatus() { mode = "status"; stSel = 2; resetConfirm = false; play("tick"); }
+/* ===== 狀態頁、雞蛋籃、雞圖鑑 ===== */
+const ST_ROWS = ["basket", "dex", "mic", "sound", "reset", "back"];
+const ROW_Y = 186, ROW_H = 22;
+function openStatus() { mode = "status"; stSel = ST_ROWS.length - 1; resetConfirm = false; tray = pick = null; play("tick"); }
 function closeStatus() { mode = "pet"; }
 function statusButton(b) {
   if (b === "up" || b === "down") {
@@ -809,16 +1314,65 @@ function statusButton(b) {
     play("tick");
   } else if (b === "ok") {
     const row = ST_ROWS[stSel];
-    if (row === "sound") { pet.sound = !pet.sound; play("tick"); save(); }
+    if (row === "basket") { mode = "basket"; bSel = 0; bConfirm = false; play("tick"); }
+    else if (row === "dex") { mode = "dex"; play("tick"); }
+    else if (row === "mic") {
+      pet.mic = !pet.mic;
+      play("tick");
+      save();
+      if (pet.mic) { closeStatus(); startMic(false); } else stopMic();
+    }
+    else if (row === "sound") { pet.sound = !pet.sound; play("tick"); save(); }
     else if (row === "reset") {
       if (!resetConfirm) resetConfirm = true;
       else { newEgg(); syncPoops(); save(); closeStatus(); say("新的蛋來了！\n點一下蛋殼敲敲看", 4); }
     } else closeStatus();
   } else if (b === "long") closeStatus();
 }
+/* 雞蛋籃：選一顆蛋孵出下一代（要等咕咕長成母雞） */
+function basketButton(b) {
+  const n = pet.basket.length;   // 0..n-1 是蛋，n 是「返回」
+  if (b === "up" || b === "down") {
+    bSel = (bSel + (b === "up" ? n : 1)) % (n + 1);
+    bConfirm = false;
+    play("tick");
+  } else if (b === "ok") basketPick(bSel);
+  else if (b === "long") { mode = "status"; play("tick"); }
+}
+function basketPick(i) {
+  if (i >= pet.basket.length) { mode = "status"; play("tick"); return; }
+  if (pet.stage !== ST_HEN) {
+    bSel = i;
+    say(pet.stage === ST_AWAY ? "先把咕咕叫回家吧" : "等咕咕長成母雞，\n才能孵籃子裡的蛋", 3);
+    play("no");
+    return;
+  }
+  if (bSel === i && bConfirm) { hatchFromBasket(i); return; }
+  bSel = i;
+  bConfirm = true;
+  play("tick");
+}
+function dexButton(b) { if (b === "ok" || b === "long") { mode = "status"; play("tick"); } }
 
 /* ===== 按鍵事件 ===== */
+function trayButton(b) {
+  const ids = FOOD_IDS.filter(id => id === "corn" || pet.bag[id] > 0);
+  let i = Math.max(0, ids.indexOf(FOOD_IDS[tray.sel]));
+  if (b === "up" || b === "down") {
+    i = (i + (b === "up" ? ids.length - 1 : 1)) % ids.length;
+    tray.sel = FOOD_IDS.indexOf(ids[i]);
+    play("tick");
+  } else if (b === "ok") feedAt(30 + rnd(W - 60), FOOD_IDS[tray.sel]);
+  else if (b === "long") tray = null;
+}
+function pickButton(b) {
+  if (b === "up" || b === "down") { pick.sel = (pick.sel + (b === "up" ? 2 : 1)) % 3; play("tick"); }
+  else if (b === "ok") startGame(GAMES[pick.sel].id);
+  else if (b === "long") pick = null;
+}
 function petButton(b) {
+  if (tray && alive()) { trayButton(b); return; }
+  if (pick && alive()) { pickButton(b); return; }
   if (b === "up" || b === "down") {
     sel = (sel + (b === "up" ? N_MENU - 1 : 1)) % N_MENU;
     play("tick");
@@ -832,12 +1386,12 @@ function petButton(b) {
       else say("叩叩…", 1);
       save();
     } else if (pet.stage === ST_AWAY) {
-      say("小雞離家出走了…\n點一下畫面孵一顆新的蛋", 4);
+      comeBack();
     } else {
       doAction(sel);
     }
   } else if (b === "long") {
-    if (pet.stage === ST_AWAY) { newEgg(); save(); say("新的蛋來了！\n點一下蛋殼敲敲看", 4); }
+    if (pet.stage === ST_AWAY) comeBack();
     else openStatus();
   }
 }
@@ -845,6 +1399,8 @@ function handleButton(b) {
   if (mode === "pet") petButton(b);
   else if (mode === "game") gameButton(b);
   else if (mode === "status") statusButton(b);
+  else if (mode === "basket") basketButton(b);
+  else if (mode === "dex") dexButton(b);
 }
 
 function handleEvt() {
@@ -852,9 +1408,10 @@ function handleEvt() {
   evt = 0;
   if (!e) return;
   if (e & EVT_POOP) syncPoops();
-  if (e & EVT_AWAY) { act = "none"; syncPoops(); say("小雞離家出走了…\n點一下畫面孵一顆新的蛋", 6); play("dead"); }
+  if (e & EVT_AWAY) { act = "none"; ev = null; tray = pick = null; syncPoops(); say("咕咕太寂寞，回外婆家了…\n點一下畫面叫牠回來", 6); play("dead"); }
   else if (e & EVT_GROW) {
-    say(pet.stage === ST_TEEN ? "長大了！變成中雞" : pet.gold ? "長成金冠母雞了！" : "長成母雞了！", 4);
+    const t = pet.stage === ST_HEN && pet.trait ? `\n個性：${TRAITS[pet.trait].name}` : "";
+    say((pet.stage === ST_TEEN ? "長大了！變成中雞" : pet.gold ? "長成金冠母雞了！" : "長成母雞了！") + t, 4);
     play("happy");
     if (!pet.sleeping) startAct("happy");
     if (window.Buddy) Buddy.add(3);
@@ -869,10 +1426,190 @@ function handleEvt() {
 }
 
 function greet() {
-  if (!alive() || pet.sleeping) return;
+  if (!alive()) return;
+  if (holidayGift()) return;
+  if (pet.sleeping) return;
   const n = needs();
   say(n & NEED_SICK ? "我生病了…" : n & NEED_HUNGRY ? "肚子餓了！" : n & NEED_DIRTY ? "好髒，想洗澡"
     : n & NEED_SAD ? "好無聊，陪我玩" : "你回來了！", 3);
+  if (rnd(100) < 60) { evCd = 4; evForce = true; }   // 回來時常常剛好有事發生
+}
+
+/* ===== 隨機事件：蝴蝶、蟲蟲、亮晶晶、小鳥、下雨、流星 =====
+ * 點一下就能互動；沒點的話，咕咕有時候也會自己去追、去吃，所以只用鍵盤也拿得到獎勵 */
+const EV_TYPES = {
+  butterfly: { day: true, life: 360 }, worm: { day: true, life: 240 }, shiny: { day: true, life: 360 },
+  bird: { day: true, life: 320 }, rain: { day: true, life: 600 }, stars: { night: true, life: 500 },
+};
+function startEvent(type) {
+  const night = isNight(nowS());
+  if (!type) {
+    const pool = Object.keys(EV_TYPES).filter(k => night ? EV_TYPES[k].night : EV_TYPES[k].day);
+    type = pool[rnd(pool.length)];
+  }
+  if (!type || (pet.sleeping && type !== "stars")) return false;
+  const from = rnd(2) ? -1 : 1;
+  ev = { type, t: 0, life: EV_TYPES[type].life, done: false };
+  if (type === "butterfly") Object.assign(ev, { x: from < 0 ? -10 : W + 10, y: 70, vx: -from * 0.9, y0: 50 + rnd(40) });
+  if (type === "worm") Object.assign(ev, { x: 24 + rnd(W - 48), y: GROUND_Y - 8 });
+  if (type === "shiny") Object.assign(ev, { x: 24 + rnd(W - 48), y: GROUND_Y - 4 - rnd(14) });
+  if (type === "bird") Object.assign(ev, { x: from < 0 ? -12 : W + 12, y: 20, tx: 30 + rnd(W - 60), vx: 0 });
+  if (type === "rain") { say("下雨了！咕咕躲雨", 3); }
+  if (type === "stars") Object.assign(ev, { shots: [], wished: 0 });
+  return true;
+}
+/* 咕咕要往哪裡走（沒有就回傳 null） */
+function evSteer() {
+  if (!ev || ev.done) return null;
+  const trait = traitNow();
+  if (ev.type === "butterfly" && ev.x > 0 && ev.x < W) return ev.x;
+  if (ev.type === "worm" && ev.t > (trait === "glutton" ? 40 : 120)) return ev.x;
+  if (ev.type === "shiny" && ev.t > 200) return ev.x;
+  if (ev.type === "rain" && ev.t < ev.life - 40) return 0;   // 躲到圍欄邊
+  return null;
+}
+/* 咕咕走到目標了 */
+function evArrive() {
+  if (!ev) return;
+  if (ev.type === "butterfly" && rnd(40) === 0) startAct("hop");
+  if (ev.type === "worm") {
+    pet.hunger = clamp(pet.hunger + 8);
+    pet.happy = clamp(pet.happy + 5);
+    say("咕咕自己找到蟲蟲吃了！", 2);
+    play("eat");
+    fxHearts(2);
+    ev = null;
+  } else if (ev.type === "shiny") {
+    startAct("happy");
+    shinyGift("咕咕撿到");
+    ev = null;
+  }
+}
+function shinyGift(who) {
+  const r = rnd(100);
+  if (r < 10 && window.Buddy) { Buddy.add(1); say(`${who}一顆星星！`, 3); }
+  else {
+    const id = r < 50 ? "veg" : r < 80 ? "worm" : "cake";
+    const n = giveFood(id, 1);
+    say(n ? `${who}${FOODS[id].name}！\n放進背包了` : `${who}${FOODS[id].name}，\n可是背包滿了`, 3);
+  }
+  play("bonus");
+  addCare(null, 1);
+  save();
+}
+function evFrame() {
+  if (!ev) return;
+  ev.t++;
+  const e = ev;
+  if (e.type === "butterfly") {
+    e.x += e.vx;
+    e.y = e.done ? e.y - 2 : e.y0 + Math.sin(e.t * 0.08) * 22;
+    if (e.x < -20 || e.x > W + 20 || e.y < -20) ev = null;
+  } else if (e.type === "bird") {
+    if (!e.done && Math.abs(e.x - e.tx) > 1) { e.x += Math.sign(e.tx - e.x) * 2; e.y = Math.min(HORIZON - 50, e.y + 0.5); }
+    else if (!e.done) { e.y = HORIZON - 50; if (e.t % 60 === 0) play("chirp"); }
+    if (e.t > e.life - 40 && !e.done) { e.done = true; e.vx = e.x < 120 ? -2.5 : 2.5; }
+    if (e.done) { e.x += e.vx; e.y -= 1.5; if (e.x < -20 || e.x > W + 20) ev = null; }
+  } else if (e.type === "rain") {
+    if (e.t === e.life - 40) {
+      if (rnd(100) < 60) { e.rainbow = 220; say("雨停了，出現彩虹！\n點一下彩虹", 3); }
+      else say("雨停了", 2);
+    }
+    if (e.rainbow > 0 && --e.rainbow === 0) ev = null;
+    if (e.t >= e.life && !e.rainbow) ev = null;
+  } else if (e.type === "stars") {
+    if (e.t % 90 === 20 && e.t < e.life - 40) e.shots.push({ x: 40 + rnd(160), y: 6 + rnd(30), t: 0 });
+    e.shots = e.shots.filter(s => ++s.t < 32);
+    if (e.t >= e.life) ev = null;
+  } else if (e.t >= e.life) {
+    ev = null;
+  }
+}
+/* 點到事件了嗎？場景座標 (x, y) */
+function evTap(x, y) {
+  const e = ev;
+  if (!e || e.done) return false;
+  const near = (ex, ey, r) => Math.abs(x - ex) <= r && Math.abs(y - ey) <= r;
+  if (e.type === "butterfly" && near(e.x, e.y, 20)) {
+    e.done = true;
+    pet.happy = clamp(pet.happy + 5);
+    addCare(null, 1);
+    if (!pet.sleeping) startAct("hop");
+    say("蝴蝶停在咕咕頭上一下，\n又飛走了", 3);
+    play("bonus");
+    return true;
+  }
+  if (e.type === "worm" && near(e.x, e.y, 18)) {
+    const n = giveFood("worm", 1);
+    say(n ? "抓到一隻蟲！放進背包" : "抓到一隻蟲，可是背包滿了", 2);
+    play("catch");
+    addCare(null, 1);
+    ev = null;
+    return true;
+  }
+  if (e.type === "shiny" && near(e.x, e.y, 18)) { shinyGift("撿到"); ev = null; return true; }
+  if (e.type === "bird" && near(e.x, e.y + 8, 20)) {
+    play("chirp");
+    pet.happy = clamp(pet.happy + 4);
+    addCare(null, 1);
+    if (!pet.sleeping) startAct("happy");
+    say("小鳥唱歌給咕咕聽", 2);
+    e.t = Math.max(e.t, e.life - 80);
+    return true;
+  }
+  if (e.type === "rain" && e.rainbow > 0 && y < HORIZON) {
+    pet.happy = clamp(pet.happy + 5);
+    addCare(null, 1);
+    say("看到彩虹，好幸運！", 2);
+    play("happy");
+    fxSparkles(120, 60, 5);
+    e.rainbow = Math.min(e.rainbow, 30);
+    return true;
+  }
+  if (e.type === "stars") {
+    const s = e.shots.find(s => near(s.x + s.t * 2.5, s.y + s.t * 1.2, 28));
+    if (s) {
+      e.shots.splice(e.shots.indexOf(s), 1);
+      if (e.wished++ < 2) { pet.happy = clamp(pet.happy + 4); if (window.Buddy) Buddy.add(1); }
+      say("對流星許願了！", 2);
+      play("heal");
+      return true;
+    }
+  }
+  return false;
+}
+
+/* 麥克風聽到聲音 */
+function micEvent(kind) {
+  if (mic.cd > 0) return;
+  mic.cd = kind === "clap" ? 8 : 30;
+  mic.last = kind;
+  if (mode === "game" && game && game.kind === "beat" && kind === "clap") { beatHit(); return; }
+  if (mode !== "pet" || !alive()) return;
+  if (pet.sleeping) { if (kind === "clap") say("嗯…（翻個身繼續睡）", 2); return; }
+  if (act !== "none" && act !== "touched") return;
+  if (kind === "clap") {
+    if (!doTrick()) { startAct("hop"); say("嚇一跳！", 2); }
+  } else if (kind === "whistle") {
+    tx = 120;
+    say(pet.stage === ST_CHICK ? "啾？你在叫我嗎？" : "咕？你在叫我嗎？", 2);
+    play(pet.stage === ST_CHICK ? "peep" : "cluck");
+    if (pet.petTokens >= 1) { pet.petTokens -= 0.5; pet.happy = clamp(pet.happy + 2); }
+  } else if (kind === "blow") {
+    startAct("blown");
+    say("呼～好涼喔", 2);
+    if (ev && ev.type === "butterfly") { ev.done = true; }
+  }
+}
+
+/* 個性台詞：偶爾自己說一句話 */
+function chatFrame() {
+  if (--chatCd > 0) return;
+  chatCd = 600 + rnd(900);
+  if (!alive() || pet.sleeping || act !== "none" || msgT > 0 || needs()) return;
+  const t = traitNow();
+  const lines = t ? TRAITS[t].lines : pet.stage === ST_CHICK ? ["啾啾！", "今天天氣真好", "啾？"] : ["咕咕～", "今天天氣真好", "咕？"];
+  say(lines[rnd(lines.length)], 2);
 }
 
 /* ===== 每秒檢查 ===== */
@@ -887,9 +1624,17 @@ function everySecond() {
   }
   lastScale = sc;
   lastStage = pet.stage;
+  // 隨機事件：大約每 1.5～3.5 分鐘檢查一次，四成機率發生
+  if (!ev && mode === "pet" && alive() && act === "none" && !tray && !pick && --evCd <= 0) {
+    const force = evForce;
+    evForce = false;
+    evCd = 90 + rnd(120);
+    if (force || rnd(100) < 40) startEvent();
+  }
+  if (frame % 1200 === 0) holidayGift();   // 開著網頁過了午夜，也會收到節日禮物
   const n = needs();
   document.title = n & NEED_SICK ? "咕咕電子雞（生病了！）" : n & NEED_HUNGRY ? "咕咕電子雞（肚子餓）"
-                 : pet.stage === ST_AWAY ? "咕咕電子雞（離家出走）" : "咕咕電子雞";
+                 : pet.stage === ST_AWAY ? "咕咕電子雞（去外婆家了）" : "咕咕電子雞";
 }
 
 /* ===== 繪圖 ===== */
@@ -912,6 +1657,12 @@ function drawHud() {
   const stage = alive() ? `${stageName()} 第${ageDay()}天${pet.sick ? " 生病" : ""}` : stageName();
   text(stage, 6, 4, pet.sick ? C.BAD : C.TEXT);
   text(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`, 234, 4, C.DIM, 16, "right");
+  if (mic.an) {   // 麥克風開著：小麥克風 + 音量
+    drawSpr("ICO_MIC", 0, 172, 5, 2);
+    const lv = Math.min(1, mic.level * 12);
+    ctx.fillStyle = C.TRACK; ctx.fillRect(186, 6, 3, 14);
+    ctx.fillStyle = lv > 0.5 ? C.SEL : C.GOOD; ctx.fillRect(186, 20 - 14 * lv, 3, 14 * lv);
+  }
   const names = ["飽足", "心情", "清潔", "體力"], v = [pet.hunger, pet.happy, pet.clean, pet.energy];
   for (let i = 0; i < 4; i++) {
     const x = (i % 2) * 120 + 6, y = STAT_Y + Math.floor(i / 2) * 18;
@@ -924,6 +1675,108 @@ function drawHud() {
       rr(x + 38, y + 4, Math.max(10, 72 * val / 100), 10, 5); ctx.fillStyle = c; ctx.fill();
     }
   }
+}
+
+const TRAY = { x: 4, y: 4, w: 232, h: 56 };             // 食物盤：蓋在上方指數條上（畫面座標），才不會擋住雞
+const trayCell = i => ({ x: TRAY.x + 4 + i * 57, y: TRAY.y + 4, w: 53, h: TRAY.h - 8 });
+const PICK = i => ({ x: 8 + i * 78, y: 56, w: 70, h: 118 });   // 小遊戲卡片（場景座標）
+
+function drawEventBack(night) {
+  if (!ev) return;
+  if (ev.type === "rain") {
+    if (ev.t < ev.life - 40) { ctx.fillStyle = "rgba(60,80,110,.35)"; ctx.fillRect(0, 0, W, HORIZON); }
+    if (ev.rainbow > 0) {
+      ctx.globalAlpha = Math.min(1, ev.rainbow / 30) * 0.75;
+      ctx.lineWidth = 5;
+      RAINBOW.forEach((c, i) => {
+        ctx.strokeStyle = "#" + c.toString(16).padStart(6, "0");
+        ctx.beginPath(); ctx.arc(120, HORIZON + 10, 104 - i * 5, Math.PI, 0); ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (ev.type === "worm") drawSpr("ITEM_WORM", (ev.t >> 3) % 2 ? F_FLIP : 0, ev.x - 12, ev.y - 12 + ((ev.t >> 2) % 2), 3);
+  if (ev.type === "shiny") {
+    ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(ev.t * 0.15));
+    drawSpr("ICO_SPARKLE", 0, ev.x - 12, ev.y - 12, 3);
+    ctx.globalAlpha = 1;
+  }
+}
+function drawEventFront() {
+  if (!ev) return;
+  if (ev.type === "butterfly") drawSpr((ev.t >> 2) % 2 ? "BUTTERFLY_A" : "BUTTERFLY_B", 0, ev.x - 12, ev.y - 12, 3);
+  if (ev.type === "bird") drawSpr("SPR_BIRD", (ev.done ? ev.vx < 0 : ev.tx < ev.x) ? F_FLIP : 0, ev.x - 12, ev.y, 3);
+  if (ev.type === "rain" && ev.t < ev.life - 40) {
+    ctx.strokeStyle = "rgba(200,225,255,.8)"; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < 36; i++) {
+      const x = (i * 53 + frame * 2) % 260 - 10, y = (i * 97 + frame * 9) % SCENE_H;
+      ctx.moveTo(x, y); ctx.lineTo(x - 2, y + 7);
+    }
+    ctx.stroke();
+  }
+  if (ev.type === "stars") {
+    ev.shots.forEach(s => {
+      const x = s.x + s.t * 2.5, y = s.y + s.t * 1.2;
+      const g = ctx.createLinearGradient(x - 24, y - 12, x, y);
+      g.addColorStop(0, "rgba(255,246,192,0)"); g.addColorStop(1, "rgba(255,246,192,1)");
+      ctx.strokeStyle = g; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - 24, y - 12); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillRect(x - 1, y - 1, 3, 3);
+    });
+  }
+}
+function drawGameBack() {
+  if (!game) return;
+  if (game.kind === "corn") game.items.forEach(it => drawSpr(["ITEM_CORN", "ITEM_WORM", "ITEM_ROCK"][it.kind], 0, it.x - 12, it.y, 3));
+  if (game.kind === "beat") {
+    const g = game;
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(BEAT_X - 4, BEAT_Y - 2, W, 4);
+    ctx.lineWidth = 3; ctx.strokeStyle = g.judgeT > 0 && g.judge !== "沒點到" && g.judge !== "太早了" ? C.SEL : "#ffffff";
+    ctx.beginPath(); ctx.arc(BEAT_X, BEAT_Y, 15, 0, Math.PI * 2); ctx.stroke();
+    g.notes.forEach(n => drawSpr("ICO_EGG", n.gold ? F_GOLD : 0, n.x - 12, BEAT_Y - 12, 3));
+    if (g.judgeT > 0) text(g.judge, BEAT_X, BEAT_Y - 44, g.judge === "完美！" ? C.SEL : C.TEXT, 16, "center");
+    if (g.combo >= 3) text(`${g.combo} 連擊`, 200, BEAT_Y - 44, C.PINK, 15, "center");
+  }
+  if (game.kind === "mem") {
+    MEM_PADS.forEach(([x, c], i) => {
+      const lit = game.lit === i, r = lit ? 24 : 19, hex = "#" + c.toString(16).padStart(6, "0");
+      ctx.fillStyle = "#4e9a3a"; ctx.fillRect(x - 2, MEM_Y, 4, HORIZON - MEM_Y);
+      for (let k = 0; k < 5; k++) {   // 五片花瓣
+        const a = k * Math.PI * 2 / 5 - Math.PI / 2;
+        ctx.fillStyle = lit ? hex : "#" + mix(c, 0xFFFFFF, 0.45).toString(16).padStart(6, "0");
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.55, MEM_Y + Math.sin(a) * r * 0.55, r * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = lit ? "#fff" : "#ffe9a8";
+      ctx.beginPath(); ctx.arc(x, MEM_Y, r * 0.32, 0, Math.PI * 2); ctx.fill();
+      text(String(i + 1), x, MEM_Y - 7, C.TEXT, 13, "center");
+    });
+  }
+}
+function drawTray() {
+  rr(TRAY.x, TRAY.y, TRAY.w, TRAY.h, 10); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = C.EDGE; ctx.stroke();
+  FOOD_IDS.forEach((id, i) => {
+    const c = trayCell(i), n = id === "corn" ? Infinity : pet.bag[id] || 0;
+    ctx.globalAlpha = n > 0 ? 1 : 0.35;
+    if (tray.sel === i) { rr(c.x, c.y, c.w, c.h, 8); ctx.fillStyle = "#ffe3b8"; ctx.fill(); }
+    drawSpr(FOODS[id].ico, 0, c.x + 3, c.y + 12, 3);
+    text(n === Infinity ? "∞" : `×${n}`, c.x + 29, c.y + 8, C.TEXT, 14);
+    text(FOODS[id].name, c.x + 29, c.y + 26, C.DIM, 12);
+    ctx.globalAlpha = 1;
+  });
+}
+function drawPick() {
+  ctx.fillStyle = "rgba(58,46,42,.35)"; ctx.fillRect(0, 0, W, SCENE_H);
+  GAMES.forEach((g, i) => {
+    const c = PICK(i);
+    rr(c.x, c.y + 3, c.w, c.h, 12); ctx.fillStyle = i === pick.sel ? "#d85a3c" : C.EDGE; ctx.fill();
+    rr(c.x, c.y, c.w, c.h, 12); ctx.fillStyle = i === pick.sel ? "#fff4e0" : "#ffffff"; ctx.fill();
+    drawSpr(g.ico, 0, c.x + c.w / 2 - 16, c.y + 14, 4);
+    text(g.name, c.x + c.w / 2, c.y + 56, C.TEXT, 14, "center");
+    text(`最高 ${g.best() || 0}`, c.x + c.w / 2, c.y + 80, C.DIM, 13, "center");
+  });
+  text("選一個小遊戲", 120, 30, "#fff", 16, "center");
 }
 
 function drawScene() {
@@ -942,6 +1795,7 @@ function drawScene() {
   ctx.fillStyle = night ? "#f4f1c8" : "#ffd84a";
   ctx.beginPath(); ctx.arc(205, 31, 17, 0, Math.PI * 2); ctx.fill();
   if (night) { ctx.fillStyle = "#16244c"; ctx.beginPath(); ctx.arc(213, 23, 15, 0, Math.PI * 2); ctx.fill(); }
+  if (ev && ev.type === "rain") drawEventBack(night);
   ctx.fillStyle = "#c08a52";
   for (let x = 6; x < W; x += 38) ctx.fillRect(x, HORIZON - 34, 8, 36);
   ctx.fillStyle = "#d9a066";
@@ -953,13 +1807,36 @@ function drawScene() {
   [[14, 132], [70, 150], [120, 126], [200, 140], [176, 178], [40, 182]].forEach(([x, y]) => {
     ctx.fillRect(x, y, 3, 6); ctx.fillRect(x + 4, y - 3, 3, 9); ctx.fillRect(x + 8, y, 3, 6);
   });
+  if (pet.stage === ST_AWAY) {   // 外婆家的路牌
+    ctx.fillStyle = "#8b5a2b"; ctx.fillRect(117, 120, 6, 52);
+    rr(70, 106, 100, 28, 6); ctx.fillStyle = "#d9a066"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#8b5a2b"; ctx.stroke();
+    text("外婆家 →", 120, 111, C.TEXT, 15, "center");
+  }
 
   if (mode !== "game" && alive()) for (let i = 0; i < pet.poops; i++) if (poopX[i]) drawSpr("ICO_POOP", 0, poopX[i][0], poopX[i][1], 3);
-  if (feedOn) drawSpr("SPR_FEED", 0, feedX - 15, GROUND_Y - 13, 3);
+  if (ev && ev.type !== "rain") drawEventBack(night);
+  if (feedOn) {
+    if (feedFood === "corn") drawSpr("SPR_FEED", 0, feedX - 15, GROUND_Y - 13, 3);
+    else drawSpr(FOODS[feedFood].ico, 0, feedX - 12, GROUND_Y - 20, 3);
+  }
   if (laidT > 0) drawSpr("ICO_EGG", laidGold ? F_GOLD : 0, laidX, GROUND_Y - 22, 3);
-  if (game) game.items.forEach(it => drawSpr(["ITEM_CORN", "ITEM_WORM", "ITEM_ROCK"][it.kind], 0, it.x - 12, it.y, 3));
-  if (petDraw) drawSpr(petDraw.name, petDraw.flags, petDraw.x, petDraw.y, petDraw.scale);
+  drawGameBack();
+  if (petDraw) {
+    drawSpr(petDraw.name, petDraw.flags, petDraw.x, petDraw.y, petDraw.scale, petDraw.v);
+    const h = alive() ? holiday() : null;
+    if (h && h.hat) drawHat(petDraw, h.hat);
+  }
+  const hol = holiday();
+  if (hol && hol.snow) {   // 聖誕節下雪
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 37 + frame * 0.3 * (1 + i % 3) + Math.sin(frame * 0.05 + i) * 6) % W, y = (i * 53 + frame * (0.5 + (i % 4) * 0.2)) % SCENE_H;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
   if (pet.sleeping && alive()) { ctx.fillStyle = "rgba(5,10,30,.5)"; ctx.fillRect(0, 0, W, SCENE_H); }
+  drawEventFront();
 
   fx.forEach(p => {
     ctx.globalAlpha = p.life < 8 ? p.life / 8 : 1;
@@ -973,6 +1850,7 @@ function drawScene() {
     ctx.lineWidth = 2; ctx.strokeStyle = "#7a8594"; ctx.stroke();
     drawSpr(bubbleIco, 0, bx + 5, by + 5, 3);
   }
+  if (pick && mode === "pet") drawPick();
 
   if (msg && msgT > 0) {
     const lines = msg.split("\n");
@@ -999,46 +1877,90 @@ function drawMenu() {
   ctx.globalAlpha = 1;
 }
 
+function drawRows(labels, y0, selI, danger = -1) {
+  labels.forEach((l, i) => {
+    const y = y0 + i * ROW_H;
+    rr(14, y, 212, ROW_H - 2, 6); ctx.fillStyle = i === selI ? C.SEL : C.PANEL; ctx.fill();
+    text(l, 26, y + 2, i === selI ? "#fff" : i === danger ? C.BAD : C.TEXT, 15);
+  });
+}
 function drawStatus() {
   ctx.fillStyle = C.BG; ctx.fillRect(0, 0, W, H);
-  text("雞的狀態", 120, 8, C.PINK, 17, "center");
+  text("雞的狀態", 120, 6, C.PINK, 17, "center");
   const p = pet, r = v => String(Math.round(v)).padStart(3, " ");
+  const bag = `背包　蟲 ${p.bag.worm}・菜 ${p.bag.veg}・蛋糕 ${p.bag.cake}`;
+  const t = traitNow(), tr = tricks();
   const lines = alive() ? [
-    `${stageName()}　第 ${ageDay()} 天${p.sick ? "　生病中" : ""}`,
+    `${stageName()}　第 ${ageDay()} 天・第 ${p.gen || 1} 代${p.sick ? "　生病" : ""}`,
     `飽足 ${r(p.hunger)}　　心情 ${r(p.happy)}`,
     `清潔 ${r(p.clean)}　　體力 ${r(p.energy)}`,
     `健康 ${r(p.health)}　　體重 ${p.weight} 克`,
-    `下蛋 ${p.eggs} 顆（金蛋 ${p.goldEggs}）`,
-    `接玉米最高 ${p.best} 分`,
-  ] : [stageName(), "", `下蛋 ${p.eggs} 顆（金蛋 ${p.goldEggs}）`, `接玉米最高 ${p.best} 分`];
-  lines.forEach((l, i) => text(l, 14, 36 + i * 25, C.TEXT, 16));
-  if (alive()) {
-    // 心情大圖示
-    const mood = p.happy >= 70 ? "很開心" : p.happy >= 40 ? "還不錯" : p.happy >= 20 ? "有點悶" : "很難過";
-    text(`心情指數：${mood}`, 14, 36 + 6 * 25, C.PINK, 16);
-  }
-  const labels = [pet.sound ? "音效：開" : "音效：關", resetConfirm ? "確定？再按一次 OK" : "重新開始（新的蛋）", "返回"];
-  labels.forEach((l, i) => {
-    const y = 236 + i * 27;
-    rr(14, y, 212, 24, 6); ctx.fillStyle = i === stSel ? C.SEL : C.PANEL; ctx.fill();
-    text(l, 26, y + 3, i === stSel ? "#fff" : i === 1 && resetConfirm ? C.BAD : C.TEXT, 16);
+    `個性 ${t ? TRAITS[t].name + (p.trait ? "" : "？") : "還看不出來"}　親密 ${p.bond}`,
+    tr.length ? `會表演：${tr.map(x => x.name).join("、")}` : `再親近一點就會學表演（${TRICKS[0].at}）`,
+    bag,
+  ] : [stageName(), "", bag, `下蛋 ${p.eggs} 顆（金蛋 ${p.goldEggs}）`];
+  lines.forEach((l, i) => text(l, 12, 32 + i * 21, i === 5 ? C.PINK : C.TEXT, 15));
+  const found = Object.keys(p.dex).length;
+  drawRows([
+    `雞蛋籃（${p.basket.length} 顆蛋）`, `雞圖鑑（${found}/${VARIETIES.length}）`,
+    `麥克風互動：${p.mic ? "開" : "關"}`, p.sound ? "音效：開" : "音效：關",
+    resetConfirm ? "確定？再按一次" : "重新開始（新的蛋）", "返回",
+  ], ROW_Y, stSel, resetConfirm ? 4 : -1);
+}
+const BASKET_CELL = i => ({ x: 14 + (i % 3) * 72, y: 70 + Math.floor(i / 3) * 84, w: 68, h: 78 });
+function drawBasket() {
+  ctx.fillStyle = C.BG; ctx.fillRect(0, 0, W, H);
+  text("雞蛋籃", 120, 6, C.PINK, 17, "center");
+  const hen = pet.stage === ST_HEN;
+  const hint = !pet.basket.length ? ["籃子是空的", "母雞每天會下一顆蛋"]
+             : hen ? ["點一顆蛋，孵出下一代", "咕咕媽媽會去農場度假"] : ["要等咕咕長成母雞", "才能孵籃子裡的蛋"];
+  hint.forEach((l, i) => text(l, 120, 30 + i * 18, C.DIM, 14, "center"));
+  pet.basket.forEach((egg, i) => {
+    const c = BASKET_CELL(i), on = i === bSel;
+    rr(c.x, c.y, c.w, c.h, 10); ctx.fillStyle = on ? "#ffe3b8" : C.PANEL; ctx.fill();
+    if (on) { ctx.lineWidth = 2; ctx.strokeStyle = C.SEL; ctx.stroke(); }
+    drawSpr("SPR_EGG", egg.gold ? F_GOLD : 0, c.x + c.w / 2 - 18, c.y + 8, 3, egg.v);
+    text(egg.gold ? "金蛋" : "蛋", c.x + c.w / 2, c.y + c.h - 22, egg.gold ? "#c98a00" : C.DIM, 13, "center");
   });
+  if (bConfirm && bSel < pet.basket.length && hen) text("再點一次這顆蛋就孵化", 120, 238, C.BAD, 15, "center");
+  drawRows(["返回"], H - 30, bSel >= pet.basket.length ? 0 : -1);
+}
+function drawDex() {
+  ctx.fillStyle = C.BG; ctx.fillRect(0, 0, W, H);
+  const found = Object.keys(pet.dex).length;
+  text(`雞圖鑑　${found} / ${VARIETIES.length}`, 120, 6, C.PINK, 17, "center");
+  VARIETIES.forEach((V, i) => {
+    const x = 6 + (i % 4) * 58, y = 30 + Math.floor(i / 4) * 74, got = pet.dex[i];
+    rr(x, y, 54, 70, 8); ctx.fillStyle = C.PANEL; ctx.fill();
+    drawSpr("SPR_HEN_STAND", got ? 0 : F_SHADOW, x + 7, y + 4, 2, got ? i : -1);
+    text(got ? V.name : "？？", x + 27, y + 48, got ? C.TEXT : C.DIM, 13, "center");
+    if (V.rare) text("★", x + 47, y + 2, "#f5b800", 12, "center");
+  });
+  text("家族", 12, 182, C.PINK, 15);
+  const fam = pet.family.slice(-4).reverse();
+  if (!fam.length) text("還沒有。母雞孵出下一代後會記在這裡", 12, 202, C.DIM, 13);
+  fam.forEach((f, i) => text(`第${f.gen}代 ${f.gold ? "金冠" : ""}${VARIETIES[f.v].name}母雞・${f.days} 天・${f.eggs} 顆蛋`, 12, 202 + i * 19, C.TEXT, 13));
+  text(`最高分　接玉米 ${pet.best}・節拍 ${pet.bestBeat}・記憶 ${pet.bestMem}`, 12, 280, C.DIM, 13);
+  drawRows(["返回"], H - 24, 0);
 }
 
 function draw() {
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.imageSmoothingEnabled = false;
   if (mode === "status") { drawStatus(); return; }
+  if (mode === "basket") { drawBasket(); return; }
+  if (mode === "dex") { drawDex(); return; }
   ctx.fillStyle = C.BG; ctx.fillRect(0, 0, W, H);
   drawHud();
+  if (tray && alive()) drawTray();
   drawScene();
   drawMenu();
   if (drag && (drag.tool === "feed" || drag.tool === "bath") && drag.moved) {
-    // 手指拿著的玉米／海綿，畫在指尖上方一點，才不會被手指擋住
+    // 手指拿著的食物／海綿，畫在指尖上方一點，才不會被手指擋住
     ctx.globalAlpha = 0.35; ctx.fillStyle = "#000";
     ctx.beginPath(); ctx.ellipse(drag.x, drag.y + 4, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
-    drawSpr(drag.tool === "feed" ? "ICO_CORN" : "ICO_SPONGE", 0, drag.x - 16, drag.y - 40, 4);
+    drawSpr(drag.tool === "feed" ? FOODS[drag.food || "corn"].ico : "ICO_SPONGE", 0, drag.x - 16, drag.y - 40, 4);
   }
 }
 
@@ -1046,8 +1968,9 @@ function draw() {
 function tick() {
   frame++;
   if (frame % 20 === 0) everySecond();
+  micFrame();
   if (mode === "game") gameFrame();
-  else if (mode === "pet") petFrame();
+  else if (mode === "pet") { petFrame(); evFrame(); }
   fxFrame();
   if (msgT > 0 && --msgT === 0) msg = null;
   draw();
@@ -1055,15 +1978,19 @@ function tick() {
 
 /* ===== 輸入：螢幕下方按鈕、鍵盤、直接點畫面 ===== */
 const held = {};
+// 節拍和記憶遊戲要「按下去馬上算」，不能等放開（長按一樣可以提早結束）
+const instantOk = () => mode === "game" && game && game.kind !== "corn";
 function press(id) {
   unlockAudio();
   if (held[id]) return;
-  const h = held[id] = { long: false, timer: 0 };
+  const h = held[id] = { long: false, timer: 0, fired: false };
   document.querySelector(`[data-btn="${id}"]`)?.classList.add("down");
   if (id === "ok") {
+    if (instantOk()) { h.fired = true; handleButton("ok"); }
     h.timer = setTimeout(() => { h.long = true; handleButton("long"); }, 600);
   } else {
     handleButton(id);
+    if (instantOk()) return;   // 小遊戲裡按住不連發
     const rep = () => { handleButton(id); h.timer = setTimeout(rep, 120); };
     h.timer = setTimeout(rep, 400);
   }
@@ -1074,7 +2001,7 @@ function release(id) {
   clearTimeout(h.timer);
   delete held[id];
   document.querySelector(`[data-btn="${id}"]`)?.classList.remove("down");
-  if (id === "ok" && !h.long) handleButton("ok");
+  if (id === "ok" && !h.long && !h.fired) handleButton("ok");
 }
 const KEYMAP = { ArrowUp: "up", ArrowLeft: "up", ArrowDown: "down", ArrowRight: "down", Enter: "ok", " ": "ok" };
 addEventListener("keydown", e => {
@@ -1087,9 +2014,9 @@ addEventListener("keyup", e => { const id = KEYMAP[e.key]; if (id) { e.preventDe
 addEventListener("blur", () => Object.keys(held).forEach(release));
 
 /* ===== 觸控 =====
- * 選單：餵食、洗澡要「按住拖曳」，其他點一下就執行
- * 場景：在雞身上摸 = 摸摸；點便便 = 清掉；上方狀態列 = 狀態頁
- * 小遊戲：手指左右拖動小雞 */
+ * 選單：餵食點一下打開食物盤（或直接按住拖玉米），洗澡要按住拖曳，其他點一下就執行
+ * 場景：在雞身上摸 = 摸摸、點兩下 = 表演；點便便 = 清掉；點蝴蝶、蟲蟲等事件；上方狀態列 = 狀態頁
+ * 小遊戲：接玉米左右拖動小雞；節拍點畫面任何地方；記憶點花朵 */
 let drag = null;
 function toLogical(e) {
   const r = canvas.getBoundingClientRect();
@@ -1101,6 +2028,7 @@ function petBox() {   // 雞在螢幕上的範圍（邏輯座標），稍微放�
   return { x1: petDraw.x - 6, y1: petDraw.y + SCENE_Y - 6, x2: petDraw.x + w * petDraw.scale + 6, y2: petDraw.y + SCENE_Y + h * petDraw.scale + 6 };
 }
 const inBox = (b, x, y) => b && x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2;
+const inRect = (c, x, y) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h;
 function poopAt(x, y) {
   for (let i = pet.poops - 1; i >= 0; i--) {
     const p = poopX[i];
@@ -1126,9 +2054,10 @@ function bathRub(d) {
 }
 function finishBath() {
   if (drag.bathed <= 0) return;
-  pet.happy = clamp(pet.happy + Math.min(6, 1 + drag.bathed / 12));
+  pet.happy = clamp(pet.happy + Math.min(6, 1 + drag.bathed / 12) + (traitNow() === "tidy" && drag.bathed > 10 ? 4 : 0));
+  if (drag.bathed > 10) addCare("bath", 1);
   if (pet.clean >= 99) {
-    say("洗得香噴噴！", 2);
+    say(traitNow() === "tidy" ? "洗得香噴噴！最喜歡洗澡了" : "洗得香噴噴！", 2);
     fxSparkles(sx, headY() + 30, 4);
     play("happy");
   } else {
@@ -1137,45 +2066,94 @@ function finishBath() {
   save();
 }
 
+function statusTap(x, y) {
+  if (mode === "status") {
+    const i = Math.floor((y - ROW_Y) / ROW_H);
+    if (y >= ROW_Y && i >= 0 && i < ST_ROWS.length) {
+      if (stSel !== i) resetConfirm = false;
+      stSel = i;
+      handleButton("ok");
+    }
+  } else if (mode === "basket") {
+    if (y >= H - 30) { basketPick(pet.basket.length); return; }
+    const i = pet.basket.findIndex((_, k) => inRect(BASKET_CELL(k), x, y));
+    if (i >= 0) { if (bSel !== i) bConfirm = false; basketPick(i); }
+  } else if (mode === "dex") {
+    if (y >= H - 24) dexButton("ok");
+  }
+}
+function trayTap(x, y) {   // 從食物盤按住一種食物，拖到草地上
+  const i = Math.floor((x - TRAY.x - 4) / 57);
+  if (i < 0 || i >= FOOD_IDS.length) return;
+  const id = FOOD_IDS[i];
+  if (id !== "corn" && !(pet.bag[id] > 0)) { say(`背包裡沒有${FOODS[id].name}，\n玩小遊戲可以拿到`, 2); play("no"); return; }
+  tray.sel = i;
+  drag = { tool: "feed", food: id, x, y, sx0: x, sy0: y, moved: false };
+  play("tick");
+}
+function sceneTap(x, y) {   // 回傳 true 表示這一下已經處理掉了
+  const sy = y - SCENE_Y;
+  if (pick) {
+    const i = GAMES.findIndex((_, k) => inRect(PICK(k), x, sy));
+    if (i >= 0) startGame(GAMES[i].id); else pick = null;
+    return true;
+  }
+  tray = null;   // 點旁邊就收起來
+  if (evTap(x, sy)) return true;
+  return false;
+}
+
 canvas.addEventListener("pointerdown", e => {
   e.preventDefault();
   unlockAudio();
   canvas.setPointerCapture?.(e.pointerId);
   const [x, y] = toLogical(e);
-  if (mode === "status") {
-    const i = Math.floor((y - 236) / 27);
-    if (y >= 236 && i >= 0 && i < ST_ROWS.length) {
-      if (stSel !== i) resetConfirm = false;
-      stSel = i;
-      handleButton("ok");
-    }
-    return;
-  }
+  if (mode === "status" || mode === "basket" || mode === "dex") { statusTap(x, y); return; }
   if (mode === "game") {
+    if (game.kind === "beat") { if (y < MENU_Y) beatHit(); return; }
+    if (game.kind === "mem") {
+      const i = MEM_PADS.findIndex(([px]) => Math.abs(x - px) < 34 && Math.abs(y - SCENE_Y - MEM_Y) < 40);
+      if (i >= 0) memPress(i);
+      return;
+    }
     drag = { tool: "game", x, y };
     gameDragTo(x);
     return;
   }
-  if (pet.stage === ST_EGG || pet.stage === ST_AWAY) {
-    if (pet.stage === ST_AWAY) { newEgg(); syncPoops(); save(); say("新的蛋來了！\n點一下蛋殼敲敲看", 4); }
-    else handleButton("ok");
+  if (pet.stage === ST_EGG) { handleButton("ok"); return; }
+  if (pet.stage === ST_AWAY) {
+    if (y < SCENE_Y) openStatus(); else comeBack();
     return;
   }
+  if (tray && inRect(TRAY, x, y)) { trayTap(x, y); return; }
   if (y < SCENE_Y) { openStatus(); return; }
   if (y >= MENU_Y) {
     const i = Math.min(N_MENU - 1, Math.max(0, Math.floor(x / 40)));
     sel = i;
     if (i === M_FEED || i === M_BATH) {
-      drag = { tool: i === M_FEED ? "feed" : "bath", x, y, sx0: x, sy0: y, moved: false, bathed: 0, bubbleDist: 0 };
+      drag = { tool: i === M_FEED ? "feed" : "bath", food: "corn", fromMenu: true, x, y, sx0: x, sy0: y, moved: false, bathed: 0, bubbleDist: 0 };
+      if (i === M_BATH) tray = null;
+      pick = null;
       play("tick");
     } else {
+      tray = null;
       doAction(i);
     }
     return;
   }
+  if (sceneTap(x, y)) return;
   const pi = poopAt(x, y);
   if (pi >= 0) { removePoop(pi); return; }
-  if (inBox(petBox(), x, y)) drag = { tool: "rub", x, y, dist: 0, onPet: true, petted: false };
+  if (inBox(petBox(), x, y)) {
+    const now = performance.now(), dbl = now - lastTap < 380;
+    lastTap = dbl ? 0 : now;
+    if (dbl && tricks().length && !pet.sleeping) {   // 點兩下：表演學會的把戲
+      act = "none";
+      doTrick();
+      return;
+    }
+    drag = { tool: "rub", x, y, dist: 0, onPet: true, petted: false };
+  }
 });
 
 canvas.addEventListener("pointermove", e => {
@@ -1207,9 +2185,13 @@ function endDrag(e) {
   const dr = drag;
   drag = null;
   if (dr.tool === "feed") {
-    if (!dr.moved) say("按住玉米，拖到草地上", 2);
-    else if (dr.y >= SCENE_Y + HORIZON - 40 && dr.y < MENU_Y) feedAt(dr.x);
-    else if (dr.y >= SCENE_Y && dr.y < MENU_Y) say("撒在草地上牠才吃得到", 2);
+    const onTray = tray && inRect(TRAY, dr.x, dr.y);
+    if (!dr.moved) {
+      if (dr.fromMenu) { tray = tray ? null : { sel: 0 }; pick = null; }   // 點一下餵食：打開／收起食物盤
+      else say(`按住${FOODS[dr.food].name}，拖到草地上`, 2);
+    }
+    else if (!onTray && dr.y >= SCENE_Y + HORIZON - 40 && dr.y < MENU_Y) feedAt(dr.x, dr.food);
+    else if (!onTray && dr.y >= SCENE_Y && dr.y < MENU_Y) say("放在草地上牠才吃得到", 2);
   } else if (dr.tool === "bath") {
     if (!dr.moved) say("按住海綿，拖到雞身上搓一搓", 2);
     else { drag = dr; finishBath(); drag = null; }
@@ -1223,11 +2205,12 @@ canvas.addEventListener("pointercancel", () => { drag = null; });
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { save(); return; }
+  if (document.visibilityState === "hidden") { save(); stopMic(); return; }   // 看不到網頁就關麥克風，回來點一下畫面再打開
   const away = nowS() - pet.lastTime;
   catchUp();
   handleEvt();
   if (away > 600 && !msg) greet();
+  else holidayGift();
 });
 addEventListener("pagehide", save);
 
@@ -1239,6 +2222,16 @@ window.chicken = {
   full: () => { if (alive()) Object.assign(pet, { hunger: 100, happy: 100, clean: 100, energy: 100, health: 100, sick: false, poops: 0 }); syncPoops(); save(); },
   sick: () => { if (alive()) pet.sick = true; },
   reset: () => { newEgg(); save(); },
+  // 網頁版新增
+  event: type => { ev = null; return startEvent(type); },          // butterfly worm shiny bird rain stars
+  bond: n => { addCare(null, n); save(); return pet.bond; },
+  give: (id, n = 1) => { giveFood(id, n); save(); return { ...pet.bag }; },
+  lay: () => { if (pet.stage === ST_HEN) { pet.layPending = true; return true; } return false; },
+  egg: (v, gold = false) => { pet.basket.push({ v, gold }); save(); return pet.basket; },
+  date: s => { dateOverride = s || null; return today().toDateString(); },   // chicken.date("2026-12-25")
+  mic: () => ({ on: !!mic.an, level: +mic.level.toFixed(3), floor: +mic.floor.toFixed(3), last: mic.last }),
+  sim: kind => micEvent(kind),                                       // 模擬麥克風：clap blow whistle
+  grow: days => { pet.ageS += days * DAY_SEC; simStep(1, nowS()); handleEvt(); save(); return stageName(); },
 };
 
 /* ===== 開始 ===== */
@@ -1250,7 +2243,7 @@ syncPoops();
 lastScale = lifeScale();
 lastStage = pet.stage;
 if (pet.stage === ST_EGG) say(pet.taps ? "點蛋殼繼續敲" : "這是一顆蛋\n點一下蛋殼敲敲看", 5);
-else if (pet.stage === ST_AWAY) say("小雞離家出走了…\n點一下畫面孵一顆新的蛋", 6);
+else if (pet.stage === ST_AWAY) say("咕咕去外婆家了…\n點一下畫面叫牠回來", 6);
 else if (hadSave) greet();
 save();
 draw();
